@@ -181,6 +181,38 @@ header{
   background:var(--warn-soft); color:var(--warn); font-size:13px; border:1px solid color-mix(in srgb, var(--warn) 30%, transparent);
 }
 @media (prefers-reduced-motion:reduce){ *{transition:none !important} }
+
+/* ---------- Erweiterung: Terminanfrage ---------- */
+.btn{
+  font:inherit; font-weight:600; font-size:12px; padding:5px 11px; cursor:pointer;
+  background:var(--surface); color:var(--ink); border:1px solid var(--line2); border-radius:var(--radius);
+}
+.btn:hover:not(:disabled){border-color:var(--accent); color:var(--accent)}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.08); color:var(--accent-ink)}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.rcount .btn{margin-left:auto; align-self:center}
+.slot{grid-template-columns:16px auto 1fr auto}
+.slot .pick{accent-color:var(--accent); width:13px; height:13px; margin:0; cursor:pointer}
+.miss{grid-column:2 / -1}
+.req .pbody{display:flex; flex-direction:column; gap:8px; padding-top:9px}
+.reqhint{font-size:11.5px; color:var(--ink2); flex:1}
+.reqto{font-size:11px; color:var(--ink3)}
+.reqto b{color:var(--ink2); font-weight:600}
+.reqtext{
+  white-space:pre-wrap; word-break:break-word; min-height:220px; max-height:460px; overflow-y:auto;
+  font-size:12.5px; line-height:1.5; color:var(--ink);
+  background:var(--bg); border:1px solid var(--line2); border-radius:var(--radius); padding:8px 9px;
+}
+.reqtext:focus{outline:2px solid var(--accent); outline-offset:-1px; border-color:var(--accent)}
+mark.ph{background:var(--warn-soft); color:var(--warn); font-weight:600; border-radius:3px; padding:0 2px; box-shadow:0 0 0 1px color-mix(in srgb, var(--warn) 45%, transparent)}
+.reqtext mark.ph{cursor:text}
+.reqtext mark.ph.done{background:var(--accent-soft); color:var(--ink); font-weight:500; box-shadow:none}
+.reqnote{font-size:10.5px; color:var(--ink3)}
+.reqok{font-size:11px; color:var(--ok)}
+.reqrow{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.reqrow .linkbtn{align-self:flex-start}
 </style>
 <style>html{color-scheme:light dark}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
@@ -225,19 +257,6 @@ header{
 
       <section class="panel">
         <div class="phead">
-          <h2>Wie lang am St&uuml;ck?</h2>
-        </div>
-        <div class="pbody">
-          <div class="tol">
-            <span style="font-size:11.5px;color:var(--ink2)">Dauer:</span>
-            <input type="range" id="dur" min="1" max="11" value="1" aria-label="Anzahl aufeinanderfolgender Lektionen">
-            <span class="tolval" id="durval">1 Lektion</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="phead">
           <h2>Toleranz</h2>
         </div>
         <div class="pbody">
@@ -257,8 +276,25 @@ header{
           <span class="lbl">Es gibt</span>
           <span class="n" id="rn">0</span>
           <span class="lbl" id="rl">m&ouml;gliche Termine</span>
+          <button class="btn" id="reqopen" type="button" aria-expanded="false" aria-controls="req" disabled>Termin anfragen</button>
         </div>
         <div class="rlist" id="rlist"></div>
+      </section>
+
+      <section class="panel req" id="req" hidden>
+        <div class="pbody">
+          <div class="reqrow">
+            <span class="reqhint">Bitte ersetze die <mark class="ph">markierten Stellen</mark> durch den Anlass und deinen Namen. Den &uuml;brigen Text kannst du nach Belieben anpassen.</span>
+            <button class="linkbtn" id="reqclose" type="button">schliessen</button>
+          </div>
+          <div class="reqto" id="reqto"></div>
+          <div id="reqtext" class="reqtext" role="textbox" aria-multiline="true" aria-label="Nachricht" spellcheck="true"></div>
+          <div class="reqnote" id="reqstale" hidden>Termine oder Personen haben sich ge&auml;ndert. <button class="linkbtn" id="reqregen" type="button" style="margin-left:0">Text neu erzeugen</button></div>
+          <div class="reqrow">
+            <button class="btn primary" id="reqsend" type="button" disabled>Anfrage versenden</button>
+            <span class="reqok" id="reqdone" hidden></span>
+          </div>
+        </div>
       </section>
       <div class="foot">
         Leeres Feld im Plan = kein Unterricht. Sitzungen, freie Tage etc. sind nicht abgebildet.
@@ -270,7 +306,7 @@ header{
 
 <script>
 /* === Stundenplandaten: 55 Bits pro Lehrperson = 5 Tage x 11 Lektionen, 1 = Unterricht === */
-const DATA={"1":{"ABP":"1100000000000000000000000000000000000000000011000000000","AEP":"0011001110000000000000000000000000111000000000000011110","BAJ":"1100011110000110011100000000000000000011100000000000000","BAR":"0011011110000110100110001101111000100110011000000000000","BAS":"0000011110000000000000110101110000000011010000110000000","BAV":"0000000000000000000000000000000001111011111011110000000","BLA":"0000000000000000000000000000000110000000000000000000000","BRC":"0000000000000000000000000000110001100011110011110000000","BUL":"0000011100000000000000111101011000000000000000100011000","CLR":"1100110111000000001100000000000000000001100000000000000","DIB":"0000000000000000000000001111100000011000000000000000000","DIS":"0011011000000000000000111000000000000000000000000000000","DUL":"0000000000000001100110001101111001100001100000000000000","DUY":"0000001110001110011110111100000000111001111000000000000","EGK":"0000000000011001111000000000000000011001100000001111000","EHD":"0011001100001110011000000000000001110001111011000000000","FLU":"0000000111011000100100111001100000000000000000000000000","GAC":"0011010111000110111000000000000000000000000001101100000","GEB":"0001010111000000000000000000000000000011100000000000000","GEM":"0000000000000110011110000000000000100101110011110000000","GIA":"0000000000011110011100000000000001101001111000000000000","GRJ":"0000000000000000110000000000000001100000000000110011000","GRK":"0000000000011110011000000000000000011001111011110000000","HAT":"0011001111000110111100110001100000000000000011110000000","HEP":"0011100000011110111000111101100000011011100000000000000","HIC":"1111000110000000000000111101100000000000000001100000000","HOP":"0000000000011000000000000000000000000000000011000000000","HUA":"0110011000000000000000001110110001110001000000000000000","KAF":"1111000111011110000000111001000000011011000000000000000","KUA":"1101100110000000111100111000100000000011000000010000000","LAA":"1111011100000000000000000000000001111000000000000000000","LAS":"0000000000000110000110000000000001100110011011111100000","LOA":"0000000000001111011110000000000000000001111000000000000","LUJ":"0000000000000000000000000000000110000000000000000000000","LUP":"0000000000000110011000111100011000000111100000000000000","MAM":"1101101110000000110000111101110000000000000011110011100","MED":"0000011110010110111100000000000000000000000011100011000","MIT":"0000000000000110110000011101100000000000000010110011000","MOO":"1011011000000001011000000000000001111001000000000000000","NGB":"0111011110011110110000001100110000000000000011110011000","PFA":"0000000000001001111100111101100001111001100000010000000","PUV":"1100011110000110001100000000000000000000011011110000000","RED":"0100001111011100000000110000110000000000000001101100000","RIP":"1110000000011110110000110000000000110000000000000000000","SAC":"0000011000000000000000111110000000000000000011110111000","SEU":"0011011110000001101100000000000000001010110000100000000","SIMv":"1100000000000000000000110000011000000000000000000000000","SML":"0011001100000110011000111101111000000000000000000000000","SNC":"1111000000011110001110000000000001111110011011110000000","SNOv":"0011001110000000000000111100011000111110000000000000000","SOC":"0000000000011000000110000000000000011001111000000000000","SPA":"1100011100000000000000111100000000000000000011110011100","SPS":"1111000000000000000000000000000001100001100000000000000","STB":"0011011000000000000000110001100000000000000000010100000","STK":"1100111100000000000000001001111000000000000001110011000","STN":"0000000000001000000000000000000000011000000011000011000","STP":"0000000000000000000000000000000000000000000000000000000","SUS":"0000011110000000011000000110011100011001100000010011000","SUV":"1110010111000000000000111000011000000000000000000000000","SWT":"1100100000000000000000000000000000000000000011000011000","TEM":"0011001110000110011000111101101001111000110000000000000","THR":"0000000000000000000000000000000110000000000000000000000","TOM":"0000110111000000001100000000000000000001100000000000000","URSv":"0000000000000000000000000000000001111000000000000000000","WEA":"0000000000000000011000000000000000000000000000000000000","WEW":"1111000110011000001100011110000001110000110011100000000","ZAM":"0000000000000000000000110111100110000101110011110000000","ZAS":"0011000000011011000000000000000000001111100011001111000","ZOK":"0000010000000000000000111000111001111000110000111111000"},"2":{"ABP":"1100000000000000000000000000000000000000000011000000000","AEP":"0011001110000000000000000000000000111000000000000011110","BAJ":"1100011110000110011100000000000000000011100000000000000","BAR":"0011011000000110100110111101111000100010011011000000000","BAS":"0000011110000000000000111101110000000011110000110000000","BAV":"0000000000000000000000000000000001111011111011110000000","BLA":"0000000000000000000000000000000110000000000000000000000","BRC":"0000000000000000000000011100110001100011010000110000000","BUL":"0000011100000000000000111100011000000000000000100011000","CLR":"1100110111000000001100000000000000000001100000000000000","DIB":"0000000000000000000000001111100000011000000000000000000","DIS":"0011011000000000000000111000000000000000000000000000000","DUL":"0000000000000001100110001101111001100001100000000000000","DUY":"0000001110001110011110111100000000111001111000000000000","EGK":"0000000000011001111000000000000000011001100000001111000","EHD":"0000000000001110011000000000000001110001111011110000000","FLU":"0000000111011000100100111001100000000000000000000000000","GAC":"0011010111000110111000000000000000000000000001101100000","GEB":"0001010111000000000000000000000000000011100000000000000","GEM":"0000000000000110011110000000000000100101110011110000000","GIA":"0000000000011110011100000000000001101001111000000000000","GRJ":"0000000000000000110000000000000000000000000000000011000","GRK":"0000000000011110011000000000000000011001111011110000000","HAT":"0011001111000110111100101001100000000000000011110000000","HEP":"0011100000011110111000111101100000011011100000000000000","HIC":"1111011110000000000000111101100000000000000001100000000","HOP":"0000001100011000000000000000000000000000000000000000000","HUA":"0110011000000000000000001110110001110001000000000000000","KAF":"1111000111011110110000001101110000011011000000000000000","KUA":"1101100110000000001100111000100000000011000011010000000","LAA":"1111000000000000000000000000000001111000000000000000000","LAS":"0000000000000110000110000000000001100110011011111100000","LOA":"0000000000001111011110000000000000000001111000000000000","LUJ":"0000000000000000000000000000000110000000000000000000000","LUP":"0000000000000110011000111100011000000111100000000000000","MAM":"1101101110000000110000111101110000000000000011110011100","MED":"0000011110010110111100000000000000000000000011110011000","MIT":"0000000000000110110000011101100000000000000010110011000","MOO":"1111011000000001011000000000000001111001000000000000000","NGB":"0111011110011110110000000100100000000000000011010011000","PFA":"0000000000001001111100111101111001111001100000110000000","PUV":"0011011110000110001100000000000000000000011011110011000","RED":"0100001111011100000000110000110000000000000001101100000","RIP":"1110000000011110110000110000000000110000000000000000000","SAC":"1100011000000000000000000110000000000000000000110111000","SEU":"0011011110000001101000000000000000001010110000000000000","SIMv":"1100000000000000000000110000011000000000000000000000000","SML":"0011001100000110011000111101111000000000000000000000000","SNC":"1111000000011110001110000000000001111110011011110000000","SNOv":"0011001110000000000000111100011000111110000000000000000","SOC":"0000000000011000000110000000000000011001111000000000000","SPA":"1111010110000000000000011100000000000000000011110011100","SPS":"1111000000000000000000000000000001100001100000000000000","STB":"0011011110000000000000110000100000000000000000010000000","STK":"1100111100000000000000001001111000000000000001110011000","STN":"0000000000001000000000000000000000011000000011000011000","STP":"0000000000000000000000000000000000000000000000000000000","SUS":"0000011110000000011110000110011100011001111000010011000","SUV":"1110010111000000000000111000011000000000000000000000000","SWT":"1100110000000000000000000000000000000000000011110011000","TEM":"0011001110000110011000111101101001111000110000000000000","THR":"0000000000000000000000000000000110000000000000000000000","TOM":"0000110111000000001100000000000000000001100000000000000","URSv":"0000000000000000000000000000000001111000000000000000000","WEA":"0000000000000000011000000000000000000000000000000000000","WEW":"1100000110011000001100010000000001110000110011100000000","ZAM":"0000000000000000000000110111100110000101110011110000000","ZAS":"0011000000011011000000000000000000001111100011001111000","ZOK":"0000011110000000000000110000111001111000000000111111000"}};
+const DATA={"1":{"ABP":"1100000000000000000000000000000000000000000011000000000","AEP":"0011001110000000000000000000000000111000000000000011110","BAJ":"1100011110000110011100000000000000000011100000000000000","BAR":"0011011110000110100110001101111000100110011000000000000","BAS":"0000011110000000000000110101110000000011010000110000000","BAV":"0000000000000000000000000000000001111011111011110000000","BLA":"0000000000000000000000000000000110000000000000000000000","BRC":"0000000000000000000000000000110001100011110011110000000","BUL":"0000011100000000000000111101011000000000000000100011000","CLR":"1100110111000000001100000000000000000001100000000000000","DIB":"0000000000000000000000001111100000011000000000000000000","DIS":"0011011000000000000000111000000000000000000000000000000","DUL":"0000000000000001100110001101111001100001100000000000000","DUY":"0000001110001110011110111100000000111001111000000000000","EGK":"0000000000011001111000000000000000011001100000001111000","EHD":"0011001100001110011000000000000001110001111011000000000","FLU":"0000000111011000100100111001100000000000000000000000000","GAC":"0011010111000110111000000000000000000000000001101100000","GEB":"0001010111000000000000000000000000000011100000000000000","GEM":"0000000000000110011110000000000000100101110011110000000","GIA":"0000000000011110011100000000000001101001111000000000000","GRJ":"0000000000000000110000000000000001100000000000110011000","GRK":"0000000000011110011000000000000000011001111011110000000","HAT":"0011001111000110111100110001100000000000000011110000000","HEP":"0011100000011110111000111101100000011011100000000000000","HIC":"1111000110000000000000111101100000000000000001100000000","HOP":"0000000000011000000000000000000000000000000011000000000","HUA":"0110011000000000000000001110110001110001000000000000000","KAF":"1111000111011110000000111001000000011011000000000000000","KUA":"1101100110000000111100111000100000000011000000010000000","LAA":"1111011100000000000000000000000001111000000000000000000","LAS":"0000000000000110000110000000000001100110011011111100000","LOA":"0000000000001111011110000000000000000001111000000000000","LUJ":"0000000000000000000000000000000110000000000000000000000","LUP":"0000000000000110011000111100011000000111100000000000000","MAM":"1101101110000000110000111101110000000000000011110011100","MED":"0000011110010110111100000000000000000000000011100011000","MIT":"0000000000000110110000011101100000000000000010110011000","MOO":"1011011000000001011000000000000001111001000000000000000","NGB":"0111011110011110110000001100110000000000000011110011000","PFA":"0000000000001001111100111101100001111001100000010000000","PUV":"1100011110000110001100000000000000000000011011110000000","RED":"0100001111011100000000110000110000000000000001101100000","RIP":"1110000000011110110000110000000000110000000000000000000","SAC":"0000011000000000000000111110000000000000000011110111000","SEU":"0011011110000001101100000000000000001010110000100000000","SIMv":"1100000000000000000000110000011000000000000000000000000","SML":"0011001100000110011000111101111000000000000000000000000","SNC":"1111000000011110001110000000000001111110011011110000000","SNOv":"0011001110000000000000111100011000111110000000000000000","SOC":"0000000000011000000110000000000000011001111000000000000","SPA":"1100011100000000000000111100000000000000000011110011100","SPS":"1111000000000000000000000000000001100001100000000000000","STB":"0011011000000000000000110001100000000000000000010100000","STK":"1100111100000000000000001001111000000000000001110011000","STN":"0000000000001000000000000000000000011000000011000011000","STP":"0000000000000000000000000000000000000000000000000000000","SUS":"0000011110000000011000000110011100011001100000010011000","SUV":"1110010111000000000000111000011000000000000000000000000","SWT":"1100100000000000000000000000000000000000000011000011000","TEM":"0011001110000110011000111101101001111000110000000000000","THR":"0000000000000000000000000000000110000000000000000000000","TOM":"0000110111000000001100000000000000000001100000000000000","URSv":"0000000000000000000000000000000001111000000000000000000","WEA":"0000000000000000011000000000000000000000000000000000000","WEW":"1111000110011000001100011110000001110000110011100000000","ZAM":"0000000000000000000000110111100110000101110011110000000","ZAS":"0011000000011011000000000000000000001111100011001111000","ZOK":"0000010000000000000000111000111001111000110000111111000"},"2":{"ABP":"1100000000000000000000000000000000000000000011000000000","AEP":"0011001110000000000000000000000000111000000000000011110","BAJ":"1100011110000110011100000000000000000011100000000000000","BAR":"0011011000000110100110111101111000100010011011000000000","BAS":"0000011110000000000000111101110000000011110000110000000","BAV":"0000000000000000000000000000000001111011111011110000000","BLA":"0000000000000000000000000000000110000000000000000000000","BRC":"0000000000000000000000011100110001100011010000110000000","BUL":"0000011100000000000000111100011000000000000000100011000","CLR":"1100110111000000001100000000000000000001100000000000000","DIB":"0000000000000000000000001111100000011000000000000000000","DIS":"0011011000000000000000111000000000000000000000000000000","DUL":"0000000000000001100110001101111001100001100000000000000","DUY":"0000001110001110011110111100000000111001111000000000000","EGK":"0000000000011001111000000000000000011001100000001111000","EHD":"0000000000001110011000000000000001110001111011110000000","FLU":"0000000111011000100100111001100000000000000000000000000","GAC":"0011010111000110111000000000000000000000000001101100000","GEB":"0001010111000000000000000000000000000011100000000000000","GEM":"0000000000000110011110000000000000100101110011110000000","GIA":"0000000000011110011100000000000001101001111000000000000","GRJ":"0000000000000000110000000000000000000000000000000011000","GRK":"0000000000011110011000000000000000011001111011110000000","HAT":"0011001111000110111100101001100000000000000011110000000","HEP":"0011100000011110111000111101100000011011100000000000000","HIC":"1111011110000000000000111101100000000000000001100000000","HOP":"0000001100011000000000000000000000000000000000000000000","HUA":"0110011000000000000000001110110001110001000000000000000","KAF":"1111000111011110110000001101110000011011000000000000000","KUA":"1101100110000000001100111000100000000011000011010000000","LAA":"1111000000000000000000000000000001111000000000000000000","LAS":"0000000000000110000110000000000001100110011011111100000","LOA":"0000000000001111011110000000000000000001111000000000000","LUJ":"0000000000000000000000000000000110000000000000000000000","LUP":"0000000000000110011000111100011000000111100000000000000","MAM":"1101101110000000110000111101110000000000000011110011100","MED":"0000011110010110111100000000000000000000000011110011000","MIT":"0000000000000110110000011101100000000000000010110011000","MOO":"1111011000000001011000000000000001111001000000000000000","NGB":"0111011110011110110000000100100000000000000011010011000","PFA":"0000000000001001111100111101111001111001100000110000000","PUV":"0011011110000110001100000000000000000000011011110011000","RED":"0100001111011100000000110000110000000000000001101100000","RIP":"1110000000011110110000110000000000110000000000000000000","SAC":"1100011000000000000000000110000000000000000000110111000","SEU":"0011011110000001101000000000000000001010110000000000000","SIMv":"1100000000000000000000110000011000000000000000000000000","SML":"0011001100000110011000111101111000000000000000000000000","SNC":"1111000000011110001110000000000001111110011011110000000","SNOv":"0011001110000000000000111100011000111110000000000000000","SOC":"0000000000011000000110000000000000011001111000000000000","SPA":"1111010110000000000000011100000000000000000011110011100","SPS":"1111000000000000000000000000000001100001100000000000000","STB":"0011011110000000000000110000100000000000000000010000000","STK":"1100111100000000000000001001111000000000000001110011000","STN":"0000000000001000000000000000000000011000000011000011000","SUS":"0000011110000000011110000110011100011001111000010011000","SUV":"1110010111000000000000111000011000000000000000000000000","SWT":"1100110000000000000000000000000000000000000011110011000","TEM":"0011001110000110011000111101101001111000110000000000000","THR":"0000000000000000000000000000000110000000000000000000000","TOM":"0000110111000000001100000000000000000001100000000000000","URSv":"0000000000000000000000000000000001111000000000000000000","WEA":"0000000000000000011000000000000000000000000000000000000","WEW":"1100000110011000001100010000000001110000110011100000000","ZAM":"0000000000000000000000110111100110000101110011110000000","ZAS":"0011000000011011000000000000000000001111100011001111000","ZOK":"0000011110000000000000110000111001111000000000111111000"}};
 
 /* === Zeitraster gemäss Stundenplan 1. Semester 2026/27 === */
 const LEK = [
@@ -280,13 +316,106 @@ const LEK = [
 const DAYS = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag"];
 const DSHORT = ["Mo","Di","Mi","Do","Fr"];
 
+/* === Adressliste: eine Zeile pro Person, Format  Kürzel;Name;Microsoft-Adresse
+       (Tabulator statt Semikolon geht auch, d.h. drei Spalten direkt aus Excel hineinkopieren).
+       Namen aus den Mailadressen abgeleitet (Umlaute daher z.T. als ae/oe/ue).
+       Zeilen mit # werden ignoriert. Ohne Adresse kann die Person nicht angeschrieben werden. === */
+const PEOPLE_RAW = `
+ABP;Philipp Aeberhard;philipp.aeberhard@gymhofwil.ch
+AEP;Peter Aerni;peter.aerni@gymhofwil.ch
+BAJ;Jessica Bauder;jessica.bauder@gymhofwil.ch
+BAR;Renato Baumgartner;renato.baumgartner@gymhofwil.ch
+BAS;Stefanie Barmet;stefanie.barmet@gymhofwil.ch
+BAV;Victor Bandi;victor.bandi@gymhofwil.ch
+BLA;Anna Bloechlinger;anna.bloechlinger@gymhofwil.ch
+BRC;Caroline Broennimann;caroline.broennimann@gymhofwil.ch
+BUL;Linda Buehler;linda.buehler@gymhofwil.ch
+CLR;Raphael Clemencio;raphael.clemencio@gymhofwil.ch
+DIB;Birgit Diedrich;birgit.diedrich@gymhofwil.ch
+DIS;Stefan Dick;stefan.dick@gymhofwil.ch
+DUL;Li Duenner;li.duenner@gymhofwil.ch
+DUY;Yannick Durand;yannick.durand@gymhofwil.ch
+EGK;Kaspar Eggimann;kaspar.eggimann@gymhofwil.ch
+EHD;Dominique Ehme;dominique.ehme@gymhofwil.ch
+ESM;Martin Essig;martin.essig@gymhofwil.ch
+FLU;Ursina Fluetsch;ursina.fluetsch@gymhofwil.ch
+GAC;Carole Gassner;carole.gassner@gymhofwil.ch
+GEB;Barbara Gehring;barbara.gehring@gymhofwil.ch
+GEM;Martina Geiger;martina.geiger@gymhofwil.ch
+GIA;Ana Gimmel;ana.gimmel@gymhofwil.ch
+GRJ;Jana Graedel;jana.graedel@gymhofwil.ch
+GRK;Kim-Alison Greminger;kim-alison.greminger@gymhofwil.ch
+HAT;Tilman Haffner;tilman.haffner@gymhofwil.ch
+HEP;Petra Heck;petra.heck@gymhofwil.ch
+HIC;Christoph Heiniger;christoph.heiniger@gymhofwil.ch
+HOP;Patricia Hostettler;patricia.hostettler@gymhofwil.ch
+HUA;Andrea Huber;andrea.huber@gymhofwil.ch
+HUS;Simon Hunziker;simon.hunziker@gymhofwil.ch
+ISM;Martina Ischer;martina.ischer@gymhofwil.ch
+KAF;Florian Kaufmann;florian.kaufmann@gymhofwil.ch
+KOC;Christian Kobi;christian.kobi@gymhofwil.ch
+KUA;Andre Kuhn;andre.kuhn@gymhofwil.ch
+LAA;Anita Lauber;anita.lauber@gymhofwil.ch
+LAS;Simon Langenegger;simon.langenegger@gymhofwil.ch
+LOA;Andrea Loux;andrea.loux@gymhofwil.ch
+LUJ;Judith Luepold;judith.luepold@gymhofwil.ch
+LUK;Katrin Luethi;katrin.luethi@gymhofwil.ch
+LUP;Prisca Luethi;prisca.luethi@gymhofwil.ch
+MAM;Michele Marraffino;michele.marraffino@gymhofwil.ch
+MED;David Mendes;david.mendes@gymhofwil.ch
+MIT;Tobias Michel;tobias.michel@gymhofwil.ch
+MOO;Olga Morger;olga.morger@gymhofwil.ch
+NGB;Brice Ngouangui;brice.ngouangui@gymhofwil.ch
+NYF;Franziska Nyffeler;franziska.nyffeler@gymhofwil.ch
+PFA;Andreas Pfenninger;andreas.pfenninger@gymhofwil.ch
+PUV;Valentin Pulver;valentin.pulver@gymhofwil.ch
+RED;Daniel Reber;daniel.reber@gymhofwil.ch
+RIP;Philip Rihs;philip.rihs@gymhofwil.ch
+SAC;Christian Salvisberg;christian.salvisberg@gymhofwil.ch
+SEU;Urban Seger;urban.seger@gymhofwil.ch
+SIMv;Manuel Sidler;manuel.sidler@gymhofwil.ch
+SML;Lukas Schmid;lukas.schmid@gymhofwil.ch
+SNC;Christian Schneider;christian.schneider@gymhofwil.ch
+SNOv;Olivia Schneider;olivia.schneider@gymhofwil.ch
+SOC;Christine Schori;christine.schori@gymhofwil.ch
+SPA;Anton Speck;anton.speck@gymhofwil.ch
+SPS;Sarah Schuppli;sarah.schuppli@gymhofwil.ch
+STB;Bernhard Stuebi;bernhard.stuebi@gymhofwil.ch
+STK;Kim Stockwell;kim.stockwell@gymhofwil.ch
+STN;Niklaus Streit;niklaus.streit@gymhofwil.ch
+STP;Peter Stalder;peter.stalder@gymhofwil.ch
+SUF;Frank Schubert;frank.schubert@gymhofwil.ch
+SUS;Samuel Schuerch;samuel.schuerch@gymhofwil.ch
+SUV;Vladimir Sulc;vladimir.sulc@gymhofwil.ch
+SWT;Thomas Schwitter;thomas.schwitter@gymhofwil.ch
+TEM;Markus Teuffel;markus.teuffel@gymhofwil.ch
+THR;Rahel Thierstein;rahel.thierstein@gymhofwil.ch
+TOM;Marcel Tobler;marcel.tobler@gymhofwil.ch
+URSv;Sibill Urweider;sibill.urweider@gymhofwil.ch
+WEA;Aline Werren;aline.werren@gymhofwil.ch
+WEW;Waylon Weber;waylon.weber@gymhofwil.ch
+ZAM;Marie Zaccagnino;marie.zaccagnino@gymhofwil.ch
+ZAS;Samuel Zahnd;samuel.zahnd@gymhofwil.ch
+ZOK;Kim Zollinger;kim.zollinger@gymhofwil.ch
+`;
+const PEOPLE = {};
+PEOPLE_RAW.split(/\r?\n/).forEach(line => {
+  line = line.trim();
+  if (!line || line.startsWith("#")) return;
+  const p = line.split(/\t|;/).map(x => x.trim());
+  if (p[0]) PEOPLE[p[0]] = {name: p[1] || "", mail: p[2] || ""};
+});
+
 const state = {
   phase: "1",
   sel: new Set(),
   days: DAYS.map(() => ({on:true, from:1, to:11})),
   tol: 0,
-  dur: 1
+  excluded: new Set(),                       // Termine, die nicht in die Anfrage sollen
+  req: {open:false, dirty:false, sig:""}     // Zustand des Anfrage-Felds
 };
+const slotKey = s => s.di + "-" + s.l;
+let lastOut = [], lastSel = [];
 
 const allNames = Array.from(new Set([...Object.keys(DATA["1"]), ...Object.keys(DATA["2"])])).sort();
 
@@ -342,11 +471,6 @@ DAYS.forEach((name, di) => {
 const tolEl = document.getElementById("tol");
 tolEl.addEventListener("input", () => { state.tol = +tolEl.value; render(); });
 
-/* ---------- Dauer ---------- */
-const durEl = document.getElementById("dur");
-durEl.max = LEK.length;
-durEl.addEventListener("input", () => { state.dur = +durEl.value; render(); });
-
 /* ---------- Render ---------- */
 function render(){
   const P = DATA[state.phase];
@@ -357,7 +481,8 @@ function render(){
   chipMap.forEach((b,n) => {
     b.setAttribute("aria-pressed", state.sel.has(n));
     b.classList.toggle("ghost", !P[n]);
-    b.title = P[n] ? n : n + " – in dieser Phase nicht im Plan";
+    const full = PEOPLE[n] && PEOPLE[n].name ? n + " – " + PEOPLE[n].name : n;
+    b.title = P[n] ? full : full + " – in dieser Phase nicht im Plan";
   });
   const sel = allNames.filter(n => state.sel.has(n));
   document.getElementById("selcount").textContent = sel.length;
@@ -378,10 +503,6 @@ function render(){
       ? "Ein Termin erscheint nur, wenn alle " + sel.length + " frei sind."
       : "Ein Termin erscheint, wenn mindestens " + (sel.length - state.tol) + " von " + sel.length + " frei sind.";
 
-  // Dauer-Regler
-  document.getElementById("durval").textContent =
-    state.dur === 1 ? "1 Lektion" : state.dur + " Lektionen" + (state.dur === LEK.length ? " (ganzer Tag)" : "");
-
   // Tagesregler
   state.days.forEach((d, di) => {
     d.el.row.classList.toggle("off", !d.on);
@@ -392,28 +513,26 @@ function render(){
     d.el.fill.style.width = (b - a) + "%";
   });
 
-  // Slots berechnen (Block aus state.dur aufeinanderfolgenden Lektionen)
+  // Slots berechnen
   const out = [];
   if (sel.length) {
     for (let di = 0; di < 5; di++) {
       const d = state.days[di];
       if (!d.on) continue;
-      for (let start = d.from; start + state.dur - 1 <= d.to; start++) {
-        const end = start + state.dur - 1;
-        const busySet = new Set();
-        for (let l = start; l <= end; l++) {
-          const idx = di * LEK.length + (l - 1);
-          sel.forEach(n => { if (P[n] && P[n][idx] === "1") busySet.add(n); });
-        }
-        const busy = sel.filter(n => busySet.has(n));
-        if (busy.length <= state.tol) out.push({di, start, end, busy});
+      for (let l = d.from; l <= d.to; l++) {
+        const idx = di * 11 + (l - 1);
+        const busy = sel.filter(n => P[n] && P[n][idx] === "1");
+        if (busy.length <= state.tol) out.push({di, l, busy});
       }
     }
   }
-  out.sort((a,b) => a.busy.length - b.busy.length || a.di - b.di || a.start - b.start);
+  out.sort((a,b) => a.busy.length - b.busy.length || a.di - b.di || a.l - b.l);
 
   document.getElementById("rn").textContent = out.length;
   document.getElementById("rl").textContent = out.length === 1 ? "möglichen Termin" : "mögliche Termine";
+
+  lastOut = out; lastSel = sel;
+  updateReq();
 
   const list = document.getElementById("rlist");
   list.innerHTML = "";
@@ -422,7 +541,7 @@ function render(){
     return;
   }
   if (!out.length) {
-    list.innerHTML = '<div class="empty">Kein gemeinsames Fenster. Erweitere die <b>Zeitfenster</b>, verk&uuml;rze die <b>Dauer</b> oder erh&ouml;he die <b>Toleranz</b>.</div>';
+    list.innerHTML = '<div class="empty">Kein gemeinsames Fenster. Erweitere die <b>Zeitfenster</b> oder erhöhe die <b>Toleranz</b>.</div>';
     return;
   }
   const frag = document.createDocumentFragment();
@@ -432,15 +551,145 @@ function render(){
     el.className = "slot";
     const badge = s.busy.length === 0 ? '<span class="badge all">alle ' + free + '</span>'
                                       : '<span class="badge part">' + free + '/' + sel.length + '</span>';
-    const lekLabel = s.start === s.end ? "L" + s.start : "L" + s.start + "–L" + s.end;
+    const k = slotKey(s);
     el.innerHTML =
-      '<span class="when"><span class="d">' + DSHORT[s.di] + '</span> ' + LEK[s.start-1][0] + '–' + LEK[s.end-1][1] + '</span>' +
-      '<span class="lek">' + lekLabel + '</span>' + badge +
+      '<input type="checkbox" class="pick" title="In die Anfrage übernehmen" aria-label="In die Anfrage übernehmen"' +
+      (state.excluded.has(k) ? '' : ' checked') + '>' +
+      '<span class="when"><span class="d">' + DSHORT[s.di] + '</span> ' + LEK[s.l-1][0] + '–' + LEK[s.l-1][1] + '</span>' +
+      '<span class="lek">L' + s.l + '</span>' + badge +
       (s.busy.length ? '<span class="miss">belegt: ' + s.busy.join(", ") + '</span>' : '');
+    el.querySelector(".pick").addEventListener("change", e => {
+      e.target.checked ? state.excluded.delete(k) : state.excluded.add(k);
+      updateReq();
+    });
     frag.appendChild(el);
   });
   list.appendChild(frag);
 }
+
+/* ---------- Erweiterung: Terminanfrage ---------- */
+const R = id => document.getElementById(id);
+const PH = {anlass:"[Anlass]", name:"[Name]"};
+const MAXSLOTS = 30;
+const box = R("reqtext");
+box.setAttribute("contenteditable", "true");
+try { box.contentEditable = "plaintext-only"; } catch(e) {}   // verhindert formatiertes Einfügen, wo unterstützt
+
+function pickedSlots(){ return lastOut.filter(s => !state.excluded.has(slotKey(s))).slice(0, MAXSLOTS); }
+function reqSig(){ return lastSel.join(",") + "|" + pickedSlots().map(slotKey).join(","); }
+const esc = t => t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+function buildHTML(){
+  const slots = pickedSlots();
+  const many = lastSel.length > 1;
+  const anyMissing = slots.some(s => s.busy.length);
+  const lines = slots.map((s, i) =>
+    (i + 1) + ".  " + DSHORT[s.di] + " " + LEK[s.l-1][0] + "-" + LEK[s.l-1][1] + " (L" + s.l + ")" +
+    (s.busy.length ? "  (ohne " + s.busy.join(", ") + ")" : ""));
+  const ex = slots.length >= 3 ? "1, 3" : slots.length === 2 ? "1, 2" : "1";
+  const mk = k => '<mark class="ph" data-ph="' + k + '">' + PH[k] + '</mark>';
+  return esc((many ? "Hallo zusammen" : "Hallo") + "\n\nIch suche einen Termin für ") + mk("anlass") +
+    esc(". Laut Stundenplan " + (many ? (anyMissing ? "sind wir" : "sind wir alle") : "bist du") +
+        " zu diesen Zeiten unterrichtsfrei:\n\n" + lines.join("\n") + "\n\n" +
+        (many ? "Antwortet bitte kurz mit den Nummern aller Termine, die für euch gehen"
+              : "Antworte bitte kurz mit den Nummern aller Termine, die für dich gehen") +
+        ", z.B. «" + ex + "».\n\nDanke und Gruss\n") + mk("name");
+}
+
+function regen(){
+  box.innerHTML = buildHTML();
+  state.req.dirty = false;
+  state.req.sig = reqSig();
+}
+
+function anlassText(){
+  const m = box.querySelector('mark[data-ph="anlass"]');
+  const t = m ? m.textContent.trim() : "";
+  return t && t !== PH.anlass ? t : "";
+}
+
+function updateReq(){
+  R("reqopen").disabled = lastOut.length === 0;
+  if (!state.req.open) return;
+  if (lastOut.length === 0 || lastSel.length === 0) { closeReq(); return; }
+
+  if (reqSig() !== state.req.sig) {
+    if (!state.req.dirty) regen(); else R("reqstale").hidden = false;
+  }
+  if (reqSig() === state.req.sig) R("reqstale").hidden = true;
+
+  R("reqto").innerHTML = "An: " + lastSel.map(n =>
+    "<b>" + n + "</b>" + (PEOPLE[n] && PEOPLE[n].name ? " " + esc(PEOPLE[n].name) : "")).join(", ");
+
+  // Markierungen: ausgefüllt = dezent, noch offen = auffällig
+  box.querySelectorAll("mark.ph").forEach(m => m.classList.toggle("done", m.textContent.trim() !== "" && m.textContent !== PH[m.dataset.ph]));
+
+  // Prüfungen (nur als Tooltip am Knopf)
+  const txt = box.innerText;
+  const problems = [];
+  const left = Object.values(PH).filter(p => txt.includes(p));
+  if (left.length) problems.push("Bitte noch ersetzen: " + left.join(", "));
+  if (!txt.trim()) problems.push("Die Nachricht ist leer.");
+  if (pickedSlots().length === 0) problems.push("Kein Termin angehakt.");
+  const noMail = lastSel.filter(n => !(PEOPLE[n] && PEOPLE[n].mail));
+  if (noMail.length) problems.push("Keine Adresse für: " + noMail.join(", "));
+  R("reqsend").disabled = problems.length > 0;
+  R("reqsend").title = problems.join("\n");
+}
+
+function openReq(){
+  state.req.open = true;
+  R("req").hidden = false;
+  R("reqopen").setAttribute("aria-expanded", "true");
+  R("reqdone").hidden = true;
+  if (!state.req.dirty || !box.textContent) regen();
+  updateReq();
+  R("req").scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+function closeReq(){
+  state.req.open = false;
+  R("req").hidden = true;
+  R("reqopen").setAttribute("aria-expanded", "false");
+}
+
+function copyText(t){
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch(e) {}
+    ta.remove();
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).catch(fallback);
+  else fallback();
+}
+
+// Klick auf eine noch offene Markierung wählt sie ganz aus, Tippen ersetzt sie
+box.addEventListener("click", e => {
+  const m = e.target.closest && e.target.closest("mark.ph");
+  if (m && m.textContent === PH[m.dataset.ph]) {
+    const r = document.createRange(); r.selectNodeContents(m);
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  }
+});
+box.addEventListener("input", () => { state.req.dirty = true; R("reqdone").hidden = true; updateReq(); });
+
+R("reqopen").addEventListener("click", () => state.req.open ? closeReq() : openReq());
+R("reqclose").addEventListener("click", closeReq);
+R("reqregen").addEventListener("click", () => { regen(); updateReq(); });
+R("reqsend").addEventListener("click", () => {
+  const txt = box.innerText.replace(/\n{3,}/g, "\n\n").trim();
+  const users = lastSel.map(n => encodeURIComponent(PEOPLE[n].mail).replace(/%40/g, "@")).join(",");
+  const a = anlassText();
+  const topic = "Termin für " + (a || "gemeinsame Sitzung");
+  const url = "https://teams.cloud.microsoft/_#/l/chat/0/0?users=" + users +
+    (lastSel.length > 1 ? "&topicName=" + encodeURIComponent(topic) : "") +
+    "&message=" + encodeURIComponent(txt);
+  copyText(txt);
+  window.open(url, "_blank", "noopener");
+  R("reqdone").textContent = "Chat geöffnet. Text prüfen und senden (falls das Feld leer ist: Ctrl+V, der Text ist kopiert).";
+  R("reqdone").hidden = false;
+});
 
 render();
 </script>
