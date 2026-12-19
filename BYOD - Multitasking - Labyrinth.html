@@ -150,7 +150,6 @@ td.bk{width:52%}
     <button class="los" id="los"></button>
   </section>
   <div class="fuss"><ol id="weg" aria-label="Ablauf"></ol><p id="wer"></p>
-    <button class="zweit" id="direkt">Direkt zum Super-Cool-Modus</button>
     <button class="zweit" id="zuEnde">Zur Auswertung</button></div>
 </main>
 
@@ -190,7 +189,7 @@ const DAUER = 20;                                   // Sekunden pro Runde
 const TAKT = {laptop:4, nachbar:5.5, handy:6, draussen:6, blase:2.5};  // neue Ablenkung alle ... Sekunden
 const START = {laptop:1.5, nachbar:3, handy:4.5, draussen:5.5, blase:1}; // erste Ablenkung nach ... Sekunden
 const GEHEIM_AB = 200;                              // so viele Gesamtpunkte (alle 6 Runden) oeffnen den geheimen Modus
-const DIREKT_KNOPF = true;                          // false = Knopf «Direkt zum Super-Cool-Modus» auf der Startseite ausblenden
+const KUERZEL = "TEM";                              // auf der Startseite tippen = direkt zum Super-Cool-Modus ("" = aus)
 const GRENZE_ZEIGEN = false;                        // true = die Auswertung verraet die Grenze
 const POPUPS = ["Neue Nachricht","Verpasster Anruf","Akku fast leer","Neue Story","Gruppenchat: 23 neue","Jemand mag dein Bild"];
 // Eigene Logos: Bilddatei neben diese HTML legen und den Namen eintragen, z.B. Word:"word.png". Leer = einfaches Symbol.
@@ -254,11 +253,16 @@ function wahl(neu=true){
   $("weg").innerHTML=Array.from({length:RUNDEN},(_,i)=>`<li class="${modusVon(i)}${i<n?" war":i===n?" jetzt":""}"></li>`).join("");
   $("wer").textContent=chaos?"Dieselbe Person spielt nochmals.":n?"Rollen tauschen: Jetzt spielt jemand anderes.":"Wer spielt, spielt zwei Runden: Fokus und Chaos.";
   document.querySelectorAll("#stufen button").forEach((b,i)=>b.setAttribute("aria-pressed",i+1===stufe));
-  $("zuEnde").style.display=n?"":"none";$("direkt").style.display=DIREKT_KNOPF&&!n?"":"none";
+  $("zuEnde").style.display=n?"":"none";
   zeige("wahl");
 }
 document.querySelectorAll("#stufen button").forEach((b,i)=>b.onclick=()=>{stufe=i+1;wahl(false)});
-$("zuEnde").onclick=()=>ende();$("direkt").onclick=()=>geheim();
+$("zuEnde").onclick=()=>ende();
+let getippt="";
+addEventListener("keydown",e=>{
+  if(!KUERZEL||!$("wahl").classList.contains("an")||e.ctrlKey||e.altKey||e.metaKey||e.key.length!==1)return;
+  getippt=(getippt+e.key.toUpperCase()).slice(-KUERZEL.length);if(getippt===KUERZEL){getippt="";e.preventDefault();geheim()}
+});
 
 /* ---------- Vorbereitung ---------- */
 const mische=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
