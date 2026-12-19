@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BYOD: Multitasking - Labyrinth</title>
+<style>
+:root{--grund:#173B34;--tief:#0E2722;--karte:#23524A;--leise:#B7CFC6;--chaos:#FF7A59;--text:#fff;
+--rot:#E5484D;--gelb:#F2C230;--blau:#4C9BF5}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--grund);color:var(--text);font:18px/1.4 Calibri,Carlito,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+kbd{font:inherit;font-weight:700;border:2px solid currentColor;border-radius:6px;padding:0 .45em;display:inline-block;min-width:1.7em;text-align:center}
+.seite{position:absolute;inset:0;display:none}
+.seite.an{display:flex}
+h1{font-size:34px;line-height:1.15;font-weight:700}
+
+/* Wahl */
+#wahl,#ende{flex-direction:column;align-items:center;justify-content:safe center;gap:20px;padding:20px 32px;overflow:auto}
+.kopf{width:100%;max-width:760px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+.kopf p{color:var(--leise)}
+.oben{display:flex;justify-content:space-between;align-items:center;min-height:38px}
+#modus{width:100%;max-width:760px}
+#weg{list-style:none;padding:0;display:flex;gap:7px}
+#weg li{width:34px;height:12px;border-radius:6px;background:var(--leise);opacity:.3}
+#weg li.c{background:var(--chaos)}#weg li.war{opacity:1}#weg li.jetzt{opacity:1;outline:3px solid #fff;outline-offset:2px}
+#wer{flex:1;color:#fff}
+.modus{background:var(--karte);border-radius:18px;padding:22px 26px;display:flex;flex-direction:column;gap:14px}
+.modus h2{font-size:30px;line-height:1.1}
+.modus.c h2{color:var(--chaos)}
+.modus.f h2{color:var(--leise)}
+.rollen{list-style:none;padding:0;display:grid;gap:8px;flex:1;align-content:start}
+.rollen li{display:grid;grid-template-columns:132px 1fr;gap:12px}
+.rollen b{font-weight:700}
+.los{border-radius:12px;padding:13px 20px;font-size:21px;font-weight:700;color:var(--tief);background:var(--leise)}
+.c .los{background:var(--chaos)}
+.los:hover,.zweit:hover{filter:brightness(1.1)}
+.stufen{display:flex;align-items:center;gap:8px}
+.stufen span{color:var(--leise);margin-right:4px}
+.stufen button{width:42px;height:38px;border-radius:10px;background:var(--grund);font-weight:700}
+.stufen button[aria-pressed=true]{background:var(--chaos);color:var(--tief)}
+.fuss{width:100%;max-width:760px;display:flex;justify-content:space-between;align-items:center;gap:24px;color:var(--leise)}
+.zweit{border:2px solid var(--leise);border-radius:12px;padding:8px 16px;font-weight:700;color:#fff;white-space:nowrap}
+
+/* Spiel */
+#spiel{flex-direction:row}
+#spiel.tausch{flex-direction:row-reverse}
+.halb{flex:1 1 0;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;padding:12px}
+#A{background:var(--tief);flex-direction:column;gap:12px}
+#A.stoss{animation:st .18s}
+@keyframes st{30%{transform:translateX(-7px)}70%{transform:translateX(7px)}}
+#naht{flex:0 0 34px;background:repeating-linear-gradient(180deg,#fff 0 14px,transparent 14px 26px) center/3px 100% no-repeat var(--grund);display:flex;align-items:center;justify-content:center}
+#naht span{writing-mode:vertical-rl;background:var(--grund);color:#fff;padding:12px 0;font-size:16px;font-weight:700}
+#lampe{flex:0 1 auto;display:block;border-radius:50%}
+.stand{display:flex;gap:26px;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.stand span{color:var(--leise);font-weight:400}
+#neben{display:flex;flex-direction:column;gap:10px;align-items:center;min-height:58px}
+.apps{gap:8px;padding:8px}
+.app{background:#EAF4F0;color:#10211d;border-radius:9px;width:84px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:16px;font-weight:700;line-height:1}
+.app:hover{background:#fff}.app .ik{width:28px;height:28px}.logo{width:28px;height:28px;object-fit:contain}.box .logo{width:44px;height:44px}
+#xF .ik{width:40px;height:40px}
+.blase{position:absolute;pointer-events:none;z-index:1;display:flex;align-items:center;justify-content:center;animation:auf .28s cubic-bezier(.3,1.7,.5,1),zu .35s 3.8s forwards;rotate:var(--w)}
+.blase svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.blase path,.blase circle{fill:#fff;stroke:#10211d;stroke-width:5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.blase span{position:relative;color:#10211d;font:700 18px/1.15 "Comic Sans MS","Chalkboard SE","Comic Neue",cursive,sans-serif;text-align:center;padding:0 17% 15%}
+.blase.redet span{padding:0 10% 20%}
+@keyframes auf{from{transform:scale(.2);opacity:0}}
+@keyframes zu{to{transform:scale(.6);opacity:0}}
+.melder{border-radius:12px;background:var(--karte);padding:8px 14px;display:flex;align-items:center;gap:9px;font-weight:700;opacity:.7}
+.melder.offen{opacity:1;box-shadow:0 0 0 3px var(--chaos);animation:pu .7s infinite alternate}
+@keyframes pu{to{box-shadow:0 0 0 7px var(--chaos)}}
+.farbe{border-radius:8px;padding:5px 10px;font-weight:700;color:#10211d;display:flex;gap:7px;align-items:center}
+#wahlN{display:flex;gap:8px}.ant{background:#EAF4F0;min-width:54px;justify-content:center}.farbe{font-size:19px;min-height:36px;padding:3px 14px}.farbe:hover{filter:brightness(1.12)}
+#B{flex-direction:column;gap:10px}
+#sagen{font-size:27px;font-weight:700;line-height:1.1;min-height:34px;text-align:center}
+#sagen span{font-weight:400;color:var(--leise);font-size:18px}
+.unten{display:flex;gap:14px;align-items:stretch;justify-content:center}
+#karte{display:block;border-radius:8px;background:#0b1f1b}
+#funk{width:178px;display:flex;flex-direction:column;gap:10px}
+.box{flex:1;border-radius:14px;background:var(--karte);padding:8px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;min-height:0}
+.ik{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rollen b{display:flex;gap:8px;align-items:flex-start}
+.box .ik{width:26px;height:26px}
+.box.neu .ik{animation:wa .16s 5 alternate}
+@keyframes wa{from{transform:rotate(-11deg)}to{transform:rotate(11deg)}}
+#popup{position:absolute;width:230px;border:4px solid #10211d;background:#F4F7F6;color:#10211d;border-radius:10px;padding:11px 14px;display:none;text-align:left;box-shadow:0 8px 24px #0008;animation:bl .35s infinite alternate;z-index:1}
+#popup b{display:flex;gap:8px;align-items:center}
+#popup small{font-size:15px}
+@keyframes bl{from{background:#F4F7F6}to{background:#FFD9CF}}
+.box small{font-size:15px;line-height:1.15;opacity:.95}
+.box b{font-size:21px;line-height:1.15}
+.box .pst{font-size:30px}
+.box.ok{outline:4px solid #7BE0A4;outline-offset:-4px}
+.box.nein{outline:4px dashed #fff;outline-offset:-4px}
+.decke{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px 28px;background:inherit;z-index:2}
+.warten .decke{display:flex}
+#A .decke{background:var(--tief)}#B .decke{background:var(--grund)}
+.decke h2{font-size:30px;line-height:1.15}
+.decke p{max-width:25em;color:var(--leise)}
+.decke p b{color:#fff}
+.zahl{font-size:120px;font-weight:700;line-height:1}
+.tasten{display:none}
+
+/* Geheimer Modus */
+#arena{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+#gText{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#0E2722E6}
+#gText p{max-width:34em;font-size:20px}#gText .gross{font-size:26px;font-weight:700;color:var(--chaos)}
+#gText .rollen{text-align:left;max-width:640px;flex:none}
+#schloss{text-align:center;color:var(--leise);font-size:19px}#schloss b{color:#fff}
+.glanz{background:var(--gelb);margin-left:10px;font-size:19px;padding:8px 18px;animation:gl 1s infinite alternate}
+@keyframes gl{from{box-shadow:0 0 0 0 #F2C23000}to{box-shadow:0 0 22px 4px #F2C230AA}}
+
+/* Resultat */
+.duell{display:flex;gap:56px;align-items:flex-end;justify-content:center;flex-wrap:wrap}
+.duell div{text-align:center}
+.duell strong{display:block;font-size:88px;line-height:1;font-variant-numeric:tabular-nums}
+.duell .f{color:var(--leise)}.duell .c{color:var(--chaos)}
+.duell em{font-style:normal;font-size:20px;color:#fff}
+#fazit{font-size:22px;text-align:center;max-width:40em}
+table{border-collapse:collapse;width:100%;max-width:900px}
+th{font-weight:400;color:var(--leise);text-align:left;padding:2px 12px 4px 0;font-size:16px}
+td{padding:3px 12px 3px 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.bk{width:52%}
+.bk i{display:inline-block;height:20px;border-radius:5px;vertical-align:middle;margin-right:9px;min-width:3px}
+.bk b{vertical-align:middle}
+.knoepfe{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.knoepfe .los{font-size:19px;padding:10px 22px}
+
+@media (max-height:640px){#wahl,#ende{gap:12px;padding:12px 28px}.modus{padding:15px 22px;gap:10px}.rollen{gap:5px}h1{font-size:28px}.modus h2{font-size:26px}.los{padding:10px 18px}.duell strong{font-size:66px}td{padding-top:1px;padding-bottom:1px}.bk i{height:16px}.zahl{font-size:90px}}
+@media (pointer:coarse){.tasten{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.tasten button{background:var(--karte);border-radius:10px;width:48px;height:44px;font-weight:700;font-size:20px}}
+@media (max-width:760px){
+ #wahl,#ende{justify-content:flex-start;padding:16px;gap:14px}.kopf,.fuss{flex-direction:column;align-items:flex-start;gap:8px}
+ .rollen li{grid-template-columns:122px 1fr}#popup{width:200px;padding:7px 10px}
+ #spiel,#spiel.tausch{flex-direction:column}#naht{flex-basis:20px;background:var(--grund)}#naht span{display:none}.halb{padding:6px}
+ #A{gap:6px}#funk{width:118px}.box b{font-size:15px}.box small{font-size:12px}.box .ik{display:none}#neben{min-height:0;gap:6px}.app{width:62px;height:46px;font-size:12px}.app .ik{width:18px;height:18px}.blase span{font-size:13px}.ant{min-height:30px}#xF .ik{display:none}.melder{padding:4px 8px;font-size:15px}
+ .tasten button{width:34px;height:40px}.decke p{font-size:16px}.decke h2{font-size:23px}.duell{gap:30px}.duell strong{font-size:60px}td.bk{width:auto}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<main id="wahl" class="seite">
+  <div class="kopf"><h1 id="titel"></h1><p>Das Labyrinth ist der Unterricht. Alles andere lenkt ab.</p></div>
+  <section class="modus" id="modus">
+    <div class="oben"><h2 id="mname"></h2><div class="stufen" id="stufen"><span>Stufe</span><button>1</button><button>2</button><button>3</button></div></div>
+    <ul class="rollen" id="rollen"></ul>
+    <button class="los" id="los"></button>
+  </section>
+  <div class="fuss"><ol id="weg" aria-label="Ablauf"></ol><p id="wer"></p>
+    <button class="zweit" id="direkt">Direkt zum Super-Cool-Modus</button>
+    <button class="zweit" id="zuEnde">Zur Auswertung</button></div>
+</main>
+
+<main id="spiel" class="seite">
+  <section class="halb" id="A">
+    <div class="stand"><div><span>Zeit</span> <b id="zeit">20</b></div><div><span>Punkte</span> <b id="pkt">0</b></div></div>
+    <canvas id="lampe"></canvas>
+    <button id="popup"></button>
+    <div id="neben"></div>
+    <div class="tasten" id="tasten"></div>
+    <div class="decke" id="dA"></div>
+  </section>
+  <div id="naht"><span>Blatt hier hinhalten</span></div>
+  <section class="halb" id="B">
+    <div id="sagen"></div>
+    <div class="unten"><canvas id="karte"></canvas><div id="funk"></div></div>
+    <div class="decke" id="dB"></div>
+  </section>
+</main>
+
+<main id="ende" class="seite">
+  <h1>Auswertung</h1>
+  <div class="duell" id="duell"></div>
+  <p id="fazit"></p>
+  <p id="schloss"></p>
+  <table><thead><tr><th>Runde</th><th>Modus</th><th>Punkte im Labyrinth</th><th>Ablenkungen</th></tr></thead><tbody id="tab"></tbody></table>
+  <div class="knoepfe"><button class="los" id="weiter">Nächste Runde</button><button class="zweit" id="neu">Neu beginnen</button></div>
+</main>
+
+<main id="geheim" class="seite"><canvas id="arena"></canvas><div id="gText"></div></main>
+
+<script>
+"use strict";
+/* ---- Einstellungen, die man einfach anpassen kann ---- */
+const RUNDEN = 6;                                   // Fokus und Chaos wechseln sich ab
+const DAUER = 20;                                   // Sekunden pro Runde
+const TAKT = {laptop:4, nachbar:5.5, handy:6, draussen:6, blase:2.5};  // neue Ablenkung alle ... Sekunden
+const START = {laptop:1.5, nachbar:3, handy:4.5, draussen:5.5, blase:1}; // erste Ablenkung nach ... Sekunden
+const GEHEIM_AB = 200;                              // so viele Gesamtpunkte (alle 6 Runden) oeffnen den geheimen Modus
+const DIREKT_KNOPF = true;                          // false = Knopf «Direkt zum Super-Cool-Modus» auf der Startseite ausblenden
+const GRENZE_ZEIGEN = false;                        // true = die Auswertung verraet die Grenze
+const POPUPS = ["Neue Nachricht","Verpasster Anruf","Akku fast leer","Neue Story","Gruppenchat: 23 neue","Jemand mag dein Bild"];
+// Eigene Logos: Bilddatei neben diese HTML legen und den Namen eintragen, z.B. Word:"word.png". Leer = einfaches Symbol.
+const LOGOS = {OneNote:"", Word:"", Teams:"", Excel:"", Forms:""};
+const FENSTER = ["Schau, es schneit!","Hörst du die Sirene?","Schau, ein Helikopter!","Draussen spielen sie Fussball!","Da fährt ein Lama Velo!","Die Taube starrt mich an!","Wer hat den Baum verschoben?"];
+const GEDANKEN = ["Wie lief die letzte Prüfung?","Was gibt es zum Znacht?","Habe ich die Hausaufgaben?","Wie lange noch bis zur Pause?","War das peinlich gestern?","Können Fische niesen?","Was, wenn ich eine Ente wäre?","Wer hat den Montag erfunden?","Wie viele Gipfeli passen in ein Klavier?","Habe ich vergessen, wie man blinzelt?","Denkt mein Stuhl auch gerade nach?","Wem gehört eigentlich der Mond?"];
+const GESCHWAETZ = ["Psst!","Hast du einen Stift?","Echt jetzt?!","Ist Suppe ein Getränk?","Mein Radiergummi heisst Baron Gummi!","Riechst du auch Fondue?","Ich kann rückwärts schielen!","Würdest du einen Tacker heiraten?"];
+/* ------------------------------------------------------ */
+const MAZES = ["42aaaeac2c3c6ac543ad4552b97c69793ac2d5543aaa96953d6aeaa947857c56c2b96955553ac6945513ac552d13aaa93ba9","42eaaac6c43a92c6953d6eaad3a945552c56a87953c53d6a945697c53ac553c517a83d5697c56e8555293953a913aaaabaa8","2aac6ac2ac6e839456a953ec4793ac5453d52ead3d52d3c545693c38395556856aaab957c53c2eac5153c3a9693ab83aaab8","2aac6ac6e8686952d53c5692bc53c5796aa9529552d6e83aad3a953ee8696ac3c516943c3c53c3c543c396b8553aba83aab9","46e86c6aac517a9554693c786d3d3c4556916b855553aa96ad79546aa96952b97aac543aac3e853d46c3c16969393aba92b8","2c2ec2ec6c43c53a95157c396a83ad53e87ac6c5383c5439396ac557c2ac543d553aa953a9556aac7aac5396ad3a83baa929","42eac2c6e83a9456953c2c6b956b856d56ab96c55553c6a955513c15683d7ac3c57ac53c3c3954396943ac3bc43aba83aab9","42e86aeac43c7c3c3c394553ab87ac79386ac7853aaa94516d6ac46d3c5152b953a93c3c6a92eead6956ac15453ab92ba939","2aac2aaaec6ac3c6ac5556d69569551555693a9169157aaaac7aa93a86ad3c2eeaa94543c552e8797c513c569413baa93ba9","2ac6e86aec46953c5455794569555552b95695513aac53c53c46c53abb8579396ac6a956c6d453ac39515556ad2aba93b929","2c6a86c6e8453ae9393c53ac3ac4697ec56a953c55153ac56953c3c4553c543a93bbc53d46aeac15693969456d3aaa92bb91","2c2eaac2ac43a92c56ad7ac6e9394554393ee8793baa8556946c6c6913ad539556aac556c3956839553c693aec3b83baaa91","2c6c6ec2ac4395553aad7e8515686913c3a956946ebaaad52d556c6a93ad51553aa8697a93c6aa9456c6952ead3913aba929","2c6eac6ae8455545543c7915393bc53ac7aaac552c516ac795695694538556954796ad53a9796bc5786c3c38553a93abaa91","2aaac6aea846c693c3ac79556a946d543952ad513d4696c53c45556953c5553b92be95796aac2d6d3c5683c1552b93aaba91","46eac6ec2c51569153ad5693aa9685392eac6ba96ac5453c6c7c55554515553d3b93c515456ae83d69395696a93aaa93aba8","42aeaac2ec3ac7c2ba9568553c6c297a93c393ac3ac456aa852c55556ac5695795543d5693a953c5792eac3c793aa92ba938","46ac6aec2c39691693ad6c3aa96a8517c6a87ac56953ac5439543ac53bc457ac3bc43d5387aabb857ac3a86aa9383aaabaa8","4686aaeaac53abc452e93c6c397c3c4393ac5545786e8555393c53a913ac6952aec6ad7c3ac5554553ac5539793a83b92ab8","2ac6aeac2c6c5543c3a95153bc3aec7a96c16c153c693c53a94396857aac7aabc556c53c2c393955456bac2a953b92abaaa9","2c686aeac4457a943c39793c6f83ec56c3956c15393c4553a92ec5397aac6913ac56ad7ae86915453c3a92e9552baaaa92b9","42aaaeac2c56aac5456d396839555146bec4793c7969793aad569696ea8553c1693ac5543c3ac43957c7a83bc43913aaaab9","2ac2eeac2c2c3c13c3c56f83aa943d556aee87a9515695692c7c53c13aad53b83c6aa916aaa956ec696c6c51553a9393ba91","4686aaeaac53c56c52c53c79553c3d453a9543c153c6abb87c7c556aac5551515469157a969796ed3c2d6929552ba93aaa91"];
+const N=10, ZIEL=N*N-1;
+const R={ArrowUp:[0,-1,1,"hoch","↑"],ArrowRight:[1,0,2,"rechts","→"],ArrowDown:[0,1,4,"runter","↓"],ArrowLeft:[-1,0,8,"links","←"]};
+const APPS=["OneNote","Word","Teams","Excel","Forms"];
+const IK={
+ schueler:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.5-7 8-7s8 2 8 7"/>',
+ lehrer:'<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M7 12l3-4 3 3 4-4M9 20l3-4 3 4"/>',
+ still:'<circle cx="12" cy="12" r="9"/><path d="M8 15h8M9 9v.5M15 9v.5"/>',
+ handy:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18.5h2M3 8v8M21 8v8"/>',
+ nachbar:'<path d="M3 5h12v8H8l-4 3v-3H3z"/><path d="M18 9h3v8h-1v3l-4-3h-5"/>',
+ laptop:'<rect x="5" y="4" width="14" height="10" rx="1"/><path d="M2 19h20"/>',
+ fenster:'<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18M4 12h16"/>',
+ gedanke:'<path d="M7 15a4 4 0 0 1-.5-8A5.500 5.500 0 0 1 17 7a4 4 0 0 1 0 8z"/><path d="M8 18.500v.1M5 21.500v.1"/>',
+ OneNote:'<path d="M7 3h12v18H7z"/><path d="M4 7h5M4 12h5M4 17h5M12 8h4"/>',
+ Word:'<path d="M6 2h8l4 4v16H6z"/><path d="M9 10h6M9 14h6M9 18h4"/>',
+ Teams:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M17 14c2.600 0 4 1.700 4 5"/>',
+ Excel:'<rect x="3" y="4" width="18" height="16"/><path d="M3 9.300h18M3 14.600h18M9 4v16M15 4v16"/>',
+ Forms:'<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M7 8l1.200 1.200L10.500 7M7 15l1.200 1.200 2.300-2.200M13 8.500h4M13 15.500h4"/>',
+ paket:'<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 13h18M12 8v13M12 8C8 8 6 3 9 3s3 5 3 5 0-5 3-5 1 5-3 5"/>',
+ schild:'<path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z"/>',
+ alarm:'<path d="M6 18v-6a6 6 0 0 1 12 0v6M4 21h16M4 18h16M12 2v1M3 6l1 1M21 6l-1 1"/>',
+ wespe:'<ellipse cx="12" cy="14" rx="4" ry="6.500"/><path d="M8.500 12h7M8.500 16h7M9 9C4 9 3 4 6 4s4 3 4 4M15 9c5 0 6-5 3-5s-4 3-4 4"/>',
+ pizza:'<path d="M3 6c6-4 12-4 18 0L12 22z"/><path d="M5 9.500c5-3 9-3 14 0M11 12v.1M14 11.500v.1M12 16v.1"/>',
+ pruefung:'<path d="M5 2h14v20H5z"/><path d="M9.500 8a2.500 2.500 0 1 1 3.500 2.300c-1 .5-1 1.200-1 2.200M12 16v.1"/>',
+ stuhl:'<path d="M7 3v10h10M7 21v-8M17 21v-8M3 5v4M21 12v4"/>'};
+const ik=n=>`<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IK[n]}</svg>`;
+const logo=n=>LOGOS[n]?`<img class="logo" src="${LOGOS[n]}" alt="">`:ik(n);
+const $=id=>document.getElementById(id);
+let stapel=[],runden=[], stufe=1, tausch=false, S=null, raf=0;
+try{const g=JSON.parse(sessionStorage.getItem("laby3")||"null");if(g&&Array.isArray(g.runden)){runden=g.runden;stapel=g.stapel||[];tausch=!!g.tausch}}catch(e){}
+const merken=()=>{try{sessionStorage.setItem("laby3",JSON.stringify({runden,stapel,tausch}))}catch(e){}};
+const zeige=id=>document.querySelectorAll(".seite").forEach(s=>s.classList.toggle("an",s.id===id));
+const li=a=>a.map(([i,r,t])=>`<li><b>${ik(i)}${r}</b><span>${t}</span></li>`).join("");
+
+/* ---------- Wahl ---------- */
+const modusVon=i=>i%2?"c":"f";                        // Runde 1 Fokus, Runde 2 Chaos usw.
+function wahl(neu=true){
+  const n=runden.length;if(n>=RUNDEN)return ende();
+  const m=modusVon(n),chaos=m==="c";
+  if(neu)stufe=Math.min(3,runden.filter(r=>r.modus==="c").length+1);
+  $("titel").textContent=`Runde ${n+1} von ${RUNDEN}`;
+  $("modus").className="modus "+m;$("mname").textContent=chaos?"Chaos-Modus":"Fokus-Modus";
+  $("stufen").style.display=chaos?"":"none";
+  let c;
+  if(!chaos)c=[["schueler","Schüler*in","folgt im Dunkeln dem Unterricht"],["lehrer","Lehrperson","sieht den roten Faden und sagt den Weg"],["still","Alle anderen","sind ganz still"]];
+  else{c=[["schueler","Schüler*in","folgt dem Unterricht und reagiert auf alles andere"],["lehrer","Lehrperson","sieht den roten Faden und sagt den Weg"],["laptop","Laptop","Person 3 ruft die nächste App: «Wechsle zu Excel!»"],
+    ["nachbar","Nachbar*in",stufe>1?"Person 4 will dauernd Resultate wissen":"Person 4 schwatzt dazwischen"]];
+  if(stufe>1)c.push(["gedanke","Gedanken","schweben von selbst ins Bild"]);
+  if(stufe>2)c.push(["handy","Handy","blinkt von selbst"],["fenster","Draussen","Person 4 ruft, was vor dem Fenster passiert"]);
+  c.push(["stuhl","Unruhe","Am Stuhl rütteln ist erlaubt, das Gerät ist tabu."])}
+  $("rollen").innerHTML=li(c);
+  $("los").textContent=chaos?"Im Chaos spielen":"Im Fokus spielen";$("los").onclick=()=>bereit(m);
+  $("weg").innerHTML=Array.from({length:RUNDEN},(_,i)=>`<li class="${modusVon(i)}${i<n?" war":i===n?" jetzt":""}"></li>`).join("");
+  $("wer").textContent=chaos?"Dieselbe Person spielt nochmals.":n?"Rollen tauschen: Jetzt spielt jemand anderes.":"Wer spielt, spielt zwei Runden: Fokus und Chaos.";
+  document.querySelectorAll("#stufen button").forEach((b,i)=>b.setAttribute("aria-pressed",i+1===stufe));
+  $("zuEnde").style.display=n?"":"none";$("direkt").style.display=DIREKT_KNOPF&&!n?"":"none";
+  zeige("wahl");
+}
+document.querySelectorAll("#stufen button").forEach((b,i)=>b.onclick=()=>{stufe=i+1;wahl(false)});
+$("zuEnde").onclick=()=>ende();$("direkt").onclick=()=>geheim();
+
+/* ---------- Vorbereitung ---------- */
+const mische=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function distanzen(o){const d=new Array(N*N).fill(-1);d[ZIEL]=0;const q=[ZIEL];for(const c of q)for(const k in R){const r=R[k];if(o[c]&r[2]){const n=c+r[0]+r[1]*N;if(d[n]<0){d[n]=d[c]+1;q.push(n)}}}return d}
+function bereit(modus){
+  if(!stapel.length)stapel=mische([...MAZES.keys()]);
+  const o=[...MAZES[stapel[0]]].map(h=>parseInt(h,16)),d=distanzen(o);
+  S={modus,stufe:modus==="c"?stufe:0,o,d,pos:0,ax:0,ay:0,best:d[0],stoss:0,bonus:0,phase:"bereit",
+     richtig:0,total:0,handy:null,nachbar:null,laptop:null,draussen:null,blase:0,z:{},fenster:mische(FENSTER),gedanken:mische(GEDANKEN),geschwaetz:mische(GESCHWAETZ),popups:mische(POPUPS),naechste:{...START}};
+  const aus=k=>S.naechste[k]=1e9;if(S.stufe<1)aus("laptop");if(S.stufe<2){aus("nachbar");aus("blase")}if(S.stufe<3){aus("handy");aus("draussen")}
+  $("spiel").classList.add("warten");$("spiel").classList.toggle("tausch",tausch);
+  const neben=S.stufe?`<p>${ik("laptop")} App gehört: <b>anklicken</b></p>`+(S.stufe>1?`<p>${ik("nachbar")} Rechnung gehört: <b>Resultat anklicken</b></p>`:"")+(S.stufe>2?`<p>${ik("handy")} Handy blinkt: <b>Meldung wegklicken</b></p>`:""):"";
+  $("dA").innerHTML=`<h2>Hier sitzt die Schüler*in</h2><p>Dem Unterricht folgen: <b><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></b><br>Einmal drücken ist ein Feld.</p>${S.stufe?"<p>Eine Hand läuft, die andere klickt mit der Maus oder dem Touchpad.</p>":""}${neben}<button class="los" id="go">Start (Leertaste)</button>`;
+  $("dB").innerHTML=`<h2>Hier sitzen alle anderen</h2><p>Halten Sie ein Blatt Papier an die Linie. Die Schüler*in darf diese Seite nicht sehen.</p><p>${S.stufe?"Sprechen Sie sofort, auch wenn gerade jemand anderes redet.":"Nur die Lehrperson spricht."}</p><button class="zweit" id="seiten">Seiten tauschen</button>`;
+  $("go").onclick=countdown;
+  $("seiten").onclick=()=>{tausch=!tausch;merken();$("spiel").classList.toggle("tausch",tausch);$("go").focus()};
+  $("neben").innerHTML=S.stufe?`<div class="melder apps" id="mF">${APPS.map((n,i)=>`<button class="app" data-f="${i}">${logo(n)}${n}</button>`).join("")}</div>`+(S.stufe>1?`<div class="melder" id="mR">${ik("nachbar")}<span id="wahlN">${"<button class=\"farbe ant\" disabled>?</button>".repeat(3)}</span></div>`:""):"";
+  $("popup").style.display="none";$("popup").onclick=popupZu;blasenWeg();
+  $("A").onmouseup=()=>setTimeout(()=>{if(S&&S.phase==="spiel"&&document.activeElement)document.activeElement.blur()});
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>app(+b.dataset.f));
+  $("tasten").innerHTML=Object.keys(R).map(k=>`<button data-k="${k}" aria-label="${R[k][3]}">${R[k][4]}</button>`).join("");
+  document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>taste(b.dataset.k));
+  $("funk").innerHTML=S.stufe?'<div class="box" id="xF"></div>'+(S.stufe>1?'<div class="box" id="xR"></div>':`<div class="box">${ik("nachbar")}<small>Nachbar*in</small><b>Schwatzen!</b></div>`)+(S.stufe>2?'<div class="box" id="xQ"></div>':""):`<div class="box">${ik("still")}<small>Alle anderen</small><b class="pst">Pst!</b></div>`;
+  $("zeit").textContent=DAUER;$("pkt").textContent=0;
+  zeige("spiel");groesse();funk();$("go").focus();
+}
+function countdown(){
+  if(!S||S.phase!=="bereit")return;S.phase="zaehlt";let n=3;const s=S;
+  (function t(){if(S!==s)return;if(n===0){$("spiel").classList.remove("warten");S.phase="spiel";S.t0=performance.now();S.alt=0;groesse();raf=requestAnimationFrame(tick);return}
+    $("dA").innerHTML=$("dB").innerHTML=`<div class="zahl">${n}</div>`;n--;setTimeout(t,800)})();
+}
+
+/* ---------- Spiel ---------- */
+const punkte=()=>Math.max(0,S.d[0]-S.best-S.stoss+S.bonus);
+function tick(jetzt){
+  if(!S||S.phase!=="spiel")return;
+  const t=(jetzt-S.t0)/1000;
+  if(t>=DAUER)return schluss();
+  $("zeit").textContent=Math.ceil(DAUER-t);
+  // Kurz vor Schluss keine neuen Aufgaben mehr
+  const neu=(k,rest)=>{if(t<S.naechste[k]||t>=DAUER-rest)return false;S.naechste[k]+=TAKT[k];return true};
+  const zaehl=k=>{S.z[k]=S.z[k]||[0,0];S.z[k][1]++;S.total++};
+  if(neu("laptop",3)){const vor=S.laptop?S.laptop.i:-1;let i;do i=Math.random()*APPS.length|0;while(i===vor);S.laptop={i,z:0};zaehl("laptop");funk()}
+  if(neu("nachbar",4)){let a,b,p,r;do{p=Math.random()<.5;a=2+Math.random()*8|0;b=2+Math.random()*7|0;r=p?a+b:a-b}while(r<1||r>9||(S.nachbar&&S.nachbar.r===r));S.nachbar={t:`${a}&nbsp;${p?"+":"−"}&nbsp;${b}`,r,z:0};zaehl("nachbar");antworten();funk()}
+  if(neu("handy",3)){S.handy={z:0};zaehl("handy");popupAuf()}
+  if(neu("draussen",4)){S.draussen=S.fenster.pop()||"…";funk()}
+  if(neu("blase",2))blase();
+  const z=S.pos%N,y=S.pos/N|0;S.ax+=(z-S.ax)*.35;S.ay+=(y-S.ay)*.35;
+  malen();raf=requestAnimationFrame(tick);
+}
+function funk(){
+  if(!S)return;
+  const f=S.laptop,r=S.nachbar,kl=o=>"box"+(o?o.z>0?" ok":o.z<0?" nein":" neu":""),st=o=>o.z>0?"erledigt":o.z<0?"falsch":"ansagen!";
+  const setz=(id,html)=>{const e=$(id);if(e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html}};
+  if($("xF")){$("xF").className=kl(f);setz("xF",f?`${logo(APPS[f.i])}<b>«Wechsle zu ${APPS[f.i]}!»</b><small>${st(f)}</small>`:ik("laptop")+"<small>Laptop</small><b>…</b>")}
+  if($("xR")){$("xR").className=kl(r);setz("xR",ik("nachbar")+(r?`<small>Nachbar*in</small><b>«Du, was gibt ${r.t}?»</b><small>${st(r)}</small>`:"<small>Nachbar*in</small><b>…</b>"))}
+  if($("xQ")){const q=S.draussen;$("xQ").className="box"+(q?" neu":"");setz("xQ",`${ik("fenster")}<small>Draussen</small><b>${q?`«${q}»`:"…"}</b>`)}
+  if($("mF"))$("mF").classList.toggle("offen",!!f&&!f.z);
+  if($("mR"))$("mR").classList.toggle("offen",!!r&&!r.z);
+  // Anweisung fuer die Lehrperson
+  let c=S.pos,erste=null,n=0;
+  while(S.d[c]>0){const k=Object.keys(R).find(k=>S.o[c]&R[k][2]&&S.d[c+R[k][0]+R[k][1]*N]===S.d[c]-1);if(erste&&k!==erste)break;erste=k;n++;c+=R[k][0]+R[k][1]*N}
+  $("sagen").innerHTML=erste?`${R[erste][4]} ${n} × ${R[erste][3]}`:"Ziel!";
+}
+function werte(k,gut){S[k].z=gut?1:-1;if(gut){S.z[k][0]++;S.richtig++}funk()}
+function app(i){if(S&&S.phase==="spiel"&&S.laptop&&!S.laptop.z)werte("laptop",S.laptop.i===i)}
+function antworten(){const r=S.nachbar.r,o=[r];while(o.length<3){const x=Math.max(1,Math.min(9,r+(Math.random()*7|0)-3));if(!o.includes(x))o.push(x)}
+  $("wahlN").innerHTML=mische(o).map(x=>`<button class="farbe ant">${x}</button>`).join("");
+  document.querySelectorAll(".ant").forEach(b=>b.onclick=()=>nachbar(+b.textContent))}
+function nachbar(x){if(S&&S.phase==="spiel"&&S.nachbar&&!S.nachbar.z)werte("nachbar",S.nachbar.r===x)}
+// Comic-Blasen: Gedanken (Wolke) und Geschwaetz (Sprechblase), tauchen irgendwo auf und verschwinden von selbst
+function blase(){
+  const a=$("A"),l=$("lampe"),denkt=S.blase++%3!==2,q=denkt?S.gedanken:S.geschwaetz;if(!q.length)return;
+  const e=document.createElement("div");e.className="blase "+(denkt?"denkt":"redet");
+  e.innerHTML=(denkt?'<svg viewBox="0 0 220 150" preserveAspectRatio="none"><path d="M52 108C18 112 2 84 24 68 4 44 34 18 62 30 76 2 120 2 132 22 160 4 198 20 190 48 222 58 216 98 184 98 172 122 132 124 118 110 102 126 66 126 52 108Z"/><circle cx="46" cy="126" r="9"/><circle cx="28" cy="142" r="5"/></svg>'
+    :'<svg viewBox="0 0 220 150" preserveAspectRatio="none"><path d="M22 14H198Q212 14 212 30V92Q212 108 198 108H92L52 144 58 108H22Q8 108 8 92V30Q8 14 22 14Z"/></svg>')+`<span>${q.pop()}</span>`;
+  const b=Math.min(230,a.clientWidth*.42);e.style.width=b+"px";e.style.height=b*.68+"px";
+  e.style.left=6+Math.random()*(a.clientWidth-b-12)+"px";e.style.top=l.offsetTop+Math.random()*(ls-b*.68)+"px";
+  e.style.setProperty("--w",(Math.random()*14-7).toFixed(1)+"deg");a.appendChild(e);setTimeout(()=>e.remove(),4200)}
+const blasenWeg=()=>document.querySelectorAll(".blase").forEach(e=>e.remove());
+function popupAuf(){const p=$("popup"),a=$("A"),l=$("lampe");p.innerHTML=`<b>${ik("handy")}${S.popups.pop()||"Neue Nachricht"}</b><small>Zum Schliessen anklicken</small>`;p.style.display="block";
+  const x=l.offsetLeft+(Math.random()<.5?-.12:.55)*ls,y=l.offsetTop+(Math.random()<.5?.04:.74)*ls;p.style.left=Math.max(8,Math.min(a.clientWidth-p.offsetWidth-8,x))+"px";p.style.top=y+"px"}
+function popupZu(){if(!S||S.phase!=="spiel"||!S.handy||S.handy.z)return;$("popup").style.display="none";werte("handy",true)}
+function taste(k){
+  if(!S||S.phase!=="spiel")return false;
+  if(R[k]){const r=R[k];
+    if(S.o[S.pos]&r[2]){S.pos+=r[0]+r[1]*N;S.best=Math.min(S.best,S.d[S.pos]);
+      if(S.pos===ZIEL){S.bonus=Math.max(0,Math.floor(DAUER-(performance.now()-S.t0)/1000));schluss();return true}}
+    else{S.stoss++;const a=$("A");a.classList.remove("stoss");void a.offsetWidth;a.classList.add("stoss");S.rot=performance.now()}
+    $("pkt").textContent=punkte();funk();return true}
+  if(k===" "){popupZu();return true}
+  if(/^[0-9]$/.test(k)){nachbar(+k);return true}
+  return false;
+}
+addEventListener("keydown",e=>{
+  if(!S||!$("spiel").classList.contains("an"))return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==="Escape"){cancelAnimationFrame(raf);S=null;return wahl(false)}
+  if(S.phase==="bereit"){if(e.key===" "&&document.activeElement!==$("seiten")){e.preventDefault();countdown()}return}
+  if(e.key.startsWith("Arrow")||e.key===" ")e.preventDefault();
+  if(e.repeat)return;
+  taste(e.key);
+});
+function schluss(){
+  cancelAnimationFrame(raf);S.phase="fertig";$("popup").style.display="none";blasenWeg();
+  const p=punkte(),r={modus:S.modus,stufe:S.stufe,p,richtig:S.richtig,total:S.total,stoss:S.stoss};
+  runden.push(r);stapel.shift();merken();
+  $("spiel").classList.add("warten");
+  $("dA").innerHTML=`<h2>${r.modus==="c"?"Chaos-Modus, Stufe "+r.stufe:"Fokus-Modus"}</h2><div class="zahl">${p}</div><p>${p===1?"Punkt":"Punkte"} im Labyrinth${S.bonus?`, davon ${S.bonus} für die Restzeit`:""}</p>`;
+  $("dB").innerHTML=`<p>Wandkontakte: <b>${r.stoss}</b></p>${r.total?`<p>${[["laptop","Laptop"],["nachbar","Nachbar*in"],["handy","Handy"]].filter(([k])=>S.z[k]).map(([k,n])=>`${ik(k)} ${n}: <b>${S.z[k][0]} von ${S.z[k][1]}</b> erledigt`).join("<br>")}</p>`:""}<button class="los" id="nr">${runden.length<RUNDEN?"Nächste Runde":"Zur Auswertung"}</button>`;
+  // kurze Sperre, damit niemand das Resultat aus Versehen wegdrueckt
+  const b=$("nr");b.disabled=true;setTimeout(()=>{b.disabled=false;b.focus()},1200);b.onclick=()=>{S=null;wahl()};
+}
+
+/* ---------- Zeichnen ---------- */
+const L=$("lampe"),K=$("karte"),lx=L.getContext("2d"),kx=K.getContext("2d");let ls=300,ks=400;
+function groesse(){
+  if(!S)return;const dpr=devicePixelRatio||1,schmal=innerWidth<=760,b=$("B").clientWidth,h=$("B").clientHeight;
+  ks=Math.floor(Math.max(150,Math.min(b-24-14-(schmal?118:178),h-24-48))/N)*N;
+  const extra=$("tasten").offsetHeight+(schmal?$("neben").offsetHeight:146)+80; // gleich gross in beiden Modi
+  ls=Math.max(130,Math.min($("A").clientWidth-40,$("A").clientHeight-extra,440));
+  for(const [c,s] of [[K,ks],[L,ls]]){c.width=c.height=s*dpr;c.style.width=c.style.height=s+"px";c.getContext("2d").setTransform(dpr,0,0,dpr,0,0)}
+  $("funk").style.height=ks+"px";malen();
+}
+addEventListener("resize",groesse);
+function waende(x,g,cells){x.beginPath();for(const c of cells){const a=c%N*g,b=(c/N|0)*g,o=S.o[c];if(!(o&1)){x.moveTo(a,b);x.lineTo(a+g,b)}if(!(o&2)){x.moveTo(a+g,b);x.lineTo(a+g,b+g)}if(!(o&4)){x.moveTo(a,b+g);x.lineTo(a+g,b+g)}if(!(o&8)){x.moveTo(a,b);x.lineTo(a,b+g)}}x.stroke()}
+const ALLE=[...Array(N*N).keys()];
+function malen(){
+  if(!S)return;
+  // Karte fuer das Team
+  const g=ks/N;kx.clearRect(0,0,ks,ks);
+  kx.strokeStyle="#F0484E";kx.globalAlpha=.9;kx.lineWidth=g*.24;kx.lineJoin=kx.lineCap="round";kx.beginPath();
+  let c=S.pos;const m=c=>[(c%N+.5)*g,((c/N|0)+.5)*g];kx.moveTo((S.ax+.5)*g,(S.ay+.5)*g);kx.lineTo(...m(c));
+  while(S.d[c]>0){for(const k in R){const r=R[k],n=c+r[0]+r[1]*N;if(S.o[c]&r[2]&&S.d[n]===S.d[c]-1){c=n;break}}kx.lineTo(...m(c))}kx.stroke();kx.globalAlpha=1;
+  kx.strokeStyle="#B7CFC6";kx.lineWidth=2.5;kx.save();kx.translate(1.2,1.2);kx.scale((ks-2.4)/ks,(ks-2.4)/ks);waende(kx,g,ALLE);kx.restore();
+  const [zx,zy]=m(ZIEL);kx.fillStyle="#F2C230";kx.fillRect(zx-g*.28,zy-g*.28,g*.56,g*.56);
+  kx.fillStyle="#fff";kx.beginPath();kx.arc((S.ax+.5)*g,(S.ay+.5)*g,g*.34,0,7);kx.fill();
+  // Lampe fuer die spielende Person: nur das eigene Feld ist beleuchtet
+  const G=ls*.6,mitte=ls/2,px=(S.ax+.5)*G,py=(S.ay+.5)*G;
+  lx.clearRect(0,0,ls,ls);lx.save();lx.beginPath();lx.arc(mitte,mitte,mitte,0,7);lx.clip();
+  const v=lx.createRadialGradient(mitte,mitte,G*.1,mitte,mitte,mitte);v.addColorStop(0,"#3A7568");v.addColorStop(.75,"#1C463D");v.addColorStop(1,"#0E2722");lx.fillStyle=v;lx.fillRect(0,0,ls,ls);
+  lx.translate(mitte-px,mitte-py);lx.strokeStyle=S.rot&&performance.now()-S.rot<220?"#FF7A59":"#EAF4F0";lx.lineWidth=Math.max(6,ls*.03);lx.lineCap="round";
+  waende(lx,G,[S.pos]);
+  if(S.pos===ZIEL){lx.fillStyle="#F2C230";lx.fillRect(px-G*.2,py-G*.2,G*.4,G*.4)}
+  lx.restore();lx.fillStyle="#fff";lx.beginPath();lx.arc(mitte,mitte,ls*.075,0,7);lx.fill();
+}
+
+/* ---------- Geheimer Modus: der Ablenkungsboesewicht ---------- */
+const BOSS = {zeit:60, schaden:[1.3,2.1], nachladen:.36, erholung:1.5, schildNach:3, schildDauer:3, paketAlle:6, muede:[.5,2.2],
+  kraftChance:.22, kraftPause:1.5, kraftDauer:[3,6]}; // anpassbar; kraftChance = Wahrscheinlichkeit pro Sekunde, dass das Gehirn einen Kraftmoment hat
+/* Kraftmomente: kommen rein zufaellig. [Art, Titel, Sprueche, Schadenfaktor, Erholung pro Sekunde, Tempo, Gewicht] */
+const KRAFT=[
+  ["python","Thema: Programmieren!",["Eine for-Schleife!",'print("Wow")',"Nur noch ein Bug …"],.15,2.5,.2,3],
+  ["rgb","Thema: RGB-Farben!",["16 777 216 Farben!","#FF00FF!!!","So viel Magenta!"],.15,2.5,.2,2],
+  ["binaer","Thema: Binärzahlen!",["1010! Das ist zehn!","01001000 01101001!","Nullen! Und Einsen!"],.15,2.5,.2,2],
+  ["excel","Thema: Excel-Formeln!",["Ein Dollarzeichen!","=SUMME(Glück)","Absolute Bezüge!"],.15,2.5,.2,2],
+  ["luft","Kurz lüften!",["Sauerstoff!","Brrr, wach!","Frische Luft!"],.6,2.5,1,3],
+  ["sport","Bewegungspause!",["Und hopp!","Und eins, und zwei!","Hampelmann!"],.6,2.5,2.3,3],
+  ["atmen","Atemübung",["Ommm …","Ganz ruhig …"],.35,3.2,.3,3]];
+const NERD=["python","rgb","binaer","excel"],ABGEWEHRT=["Nö!","Später!","Jetzt nicht!","Egal!","Pling? Nein."];
+const MUNITION=[["handy","Bzzz!"],["nachbar","Psst!"],["gedanke","Hunger …"],["fenster","Es schneit!"],["Teams","Pling!"],["laptop","Update!"]];
+const SPEZIAL=[["alarm","Feueralarm!"],["wespe","Eine Wespe!"],["pizza","Wer hat Pizza bestellt?"],["pruefung","Überraschungsprüfung!"]];
+const SPRUECHE=[["Ich lerne!","Fokus!","Spannend!"],["Äh, Moment …","Was war die Frage?","Nur kurz schauen …"],["Hä?","Wo bin ich?","Znacht?"]];
+const bild={};for(const k in IK){const i=new Image();i.src="data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="#10211d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IK[k]}</svg>`);bild[k]=i}
+const G=$("arena"),gx=G.getContext("2d");let Z=null,zr=0;
+const zuf=(a,b)=>a+Math.random()*(b-a),wahlAus=a=>a[Math.random()*a.length|0];
+function arenaGroesse(){const d=Math.min(2,devicePixelRatio||1);G.width=innerWidth*d;G.height=innerHeight*d;gx.setTransform(d,0,0,d,0,0)}
+addEventListener("resize",()=>{if($("geheim").classList.contains("an"))arenaGroesse()});
+function geheim(){
+  cancelAnimationFrame(zr);Z=null;zeige("geheim");arenaGroesse();gx.clearRect(0,0,innerWidth,innerHeight);
+  $("gText").style.display="flex";
+  $("gText").innerHTML=`<h1>Geheimer Super-Cool-Modus</h1><p>Jetzt wechseln Sie die Seite: <b>Sie sind die Ablenkung.</b> Vor Ihnen schwebt ein Gehirn, das einfach nur lernen will.</p>
+   <ul class="rollen"><li><b>${ik("handy")}Zielen</b><span>mit der Maus, schiessen mit Klick (gedrückt halten geht auch)</span></li><li><b>${ik("paket")}Pakete</b><span>treffen: Darin steckt etwas besonders Fieses</span></li><li><b>${ik("schild")}Achtung</b><span>Drei Fehlschüsse hintereinander, und das Gehirn schirmt sich 3 Sekunden ab</span></li><li><b>${ik("fenster")}Zufall</b><span>Lüften, Bewegung oder ein Nerd-Thema: Plötzlich ist das Gehirn kaum abzulenken. Ein Paket hilft dagegen</span></li></ul><button class="los" id="gLos">Ablenken!</button>`;
+  $("gLos").onclick=bossStart;$("gLos").focus();
+}
+function bossStart(){
+  $("gText").style.display="none";
+  Z={hp:100,hpAlt:100,x:innerWidth/2,y:innerHeight*.36,t0:performance.now(),alt:performance.now(),t:0,schuss:[],teil:[],paket:null,nPaket:4,lade:0,fehl:0,schild:0,ruhe:0,wackel:0,
+     spez:null,kraft:null,kraftAb:3,half:[],spruch:"Ich lerne!",spruchBis:2.5,ziel:{x:innerWidth/2,y:innerHeight*.4},feuer:false,next:wahlAus(MUNITION),treffer:0,gesamt:0,ende:0,blick:0,tasten:{}};
+  zr=requestAnimationFrame(bossTick);
+}
+const kanone=()=>({x:innerWidth/2,y:innerHeight-46});
+const groesseHirn=()=>Math.max(52,Math.min(innerWidth,innerHeight)*.135);
+G.onpointermove=e=>{if(Z)Z.ziel={x:e.clientX,y:e.clientY}};
+G.onpointerdown=e=>{if(Z){Z.ziel={x:e.clientX,y:e.clientY};Z.feuer=true;e.preventDefault()}};
+addEventListener("pointerup",()=>{if(Z)Z.feuer=false});
+addEventListener("blur",()=>{if(Z)Z.feuer=false});
+addEventListener("keyup",e=>{if(Z&&e.key===" ")Z.feuer=false});
+addEventListener("keydown",e=>{
+  if(!$("geheim").classList.contains("an"))return;
+  if(e.key==="Escape"){cancelAnimationFrame(zr);Z=null;return runden.length?ende():wahl()}
+  if(!Z||Z.ende)return;
+  if(e.key===" "){e.preventDefault();Z.feuer=true}
+});
+function funken(x,y,n,farben,kraft=220){for(let i=0;i<n;i++){const w=Math.random()*6.283,v=zuf(.2,1)*kraft;Z.teil.push({x,y,vx:Math.cos(w)*v,vy:Math.sin(w)*v-kraft*.3,r:zuf(4,10),d:zuf(0,6),vd:zuf(-9,9),c:wahlAus(farben),l:zuf(.5,1.1)})}}
+const BUNT=["#FF7A59","#F2C230","#4C9BF5","#7BE0A4","#F4A6B8","#fff"];
+function schaden(n){Z.hp=Math.max(0,Z.hp-n);Z.ruhe=0;Z.wackel=.35;if(Z.hp<=0&&!Z.ende){Z.ende=Z.t;Z.sieg=true;Z.spez=null;Z.kraft=null;const b=groesseHirn();for(let i=0;i<9;i++)funken(Z.x+zuf(-b,b),Z.y+zuf(-b,b)*.7,26,[...BUNT,"#F4A6B8","#F4A6B8"],430);Z.teil.forEach(p=>p.l+=1.6)}}
+function spezial(){const s=wahlAus(SPEZIAL);Z.spez={k:s[0],n:s[1],t:0,d:2.6,p:Array.from({length:14},()=>({x:zuf(-1,1),y:zuf(-1.2,-.1),v:zuf(.7,1.2),w:zuf(-.6,.6)}))};Z.schild=0;Z.kraft=null}
+function kraftStart(){
+  let n=Math.random()*KRAFT.reduce((a,k)=>a+k[6],0),k;for(k of KRAFT)if((n-=k[6])<0)break;
+  Z.kraft={k:k[0],n:k[1],f:k[3],e:k[4],v:k[5],t:0,d:zuf(...BOSS.kraftDauer),s:Z.x>innerWidth/2?-1:1,nerd:NERD.includes(k[0])};
+  Z.spruch=wahlAus(k[2]);Z.spruchBis=Z.t+Z.kraft.d;const h=k[1].replace(/^Thema: |!|^Kurz /g,"").replace("lüften","Lüften");if(!Z.half.includes(h))Z.half.push(h);
+}
+function bossTick(j){
+  if(!Z||!$("geheim").classList.contains("an"))return;
+  const dt=Math.min(.04,(j-Z.alt)/1000);Z.alt=j;Z.t+=dt;const b=groesseHirn(),W=innerWidth,H=innerHeight,k=kanone();
+  if(!Z.ende){
+    // Gehirn schwebt, je schwaecher desto wirrer
+    const not=1-Z.hp/100,s=.6+not*.45;Z.phase=(Z.phase||0)+dt*s*(Z.kraft?Z.kraft.v:1);
+    Z.x=W/2+Math.sin(Z.phase*1.25)*Math.min(W*.27,360)+Math.sin(Z.phase*3.1)*24*not;Z.y=H*.37+Math.sin(Z.phase*1.9)*H*.09;
+    Z.ruhe+=dt;if(Z.ruhe>.9)Z.hp=Math.min(100,Z.hp+BOSS.erholung*dt);
+    // Kraftmomente: jederzeit moeglich, ohne festen Rhythmus
+    if(Z.kraft){const q=Z.kraft;q.t+=dt;Z.hp=Math.min(100,Z.hp+q.e*dt);if(q.k==="sport")Z.y-=Math.abs(Math.sin(q.t*7))*b*.35;if(q.t>q.d){Z.kraft=null;Z.kraftAb=Z.t+BOSS.kraftPause}}
+    else if(!Z.spez&&Z.t>Z.kraftAb&&Math.random()<BOSS.kraftChance*dt)kraftStart();
+    Z.schild=Math.max(0,Z.schild-dt);Z.lade-=dt;
+    if(Z.feuer&&Z.lade<=0){const w=Math.atan2(Math.min(Z.ziel.y,k.y-30)-k.y,Z.ziel.x-k.x),v=Math.max(860,H*1.45);Z.schuss.push({x:k.x+Math.cos(w)*62,y:k.y+Math.sin(w)*62,vx:Math.cos(w)*v,vy:Math.sin(w)*v,m:Z.next,d:0});Z.lade=BOSS.nachladen;Z.next=wahlAus(MUNITION);Z.gesamt++;Z.knall=.12}
+    if(!Z.paket&&Z.t>=Z.nPaket){const l=Math.random()<.5;Z.paket={x:l?-40:W+40,y:zuf(H*.16,H*.62),vx:(l?1:-1)*zuf(150,210),t:0}}
+    if(Z.paket){Z.paket.t+=dt;Z.paket.x+=Z.paket.vx*dt;if(Z.paket.x<-60||Z.paket.x>W+60){Z.paket=null;Z.nPaket=Z.t+BOSS.paketAlle}}
+    for(const p of Z.schuss){if(Z.kraft&&Z.kraft.k==="luft")p.vx+=Z.kraft.s*1500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.d+=dt*7;
+      if(Z.paket&&Math.hypot(p.x-Z.paket.x,p.y-Z.paket.y)<50){p.weg=true;funken(Z.paket.x,Z.paket.y,22,BUNT);Z.paket=null;Z.nPaket=Z.t+BOSS.paketAlle;Z.fehl=0;Z.treffer++;spezial();continue}
+      const dx=(p.x-Z.x)/(b*1.12),dy=(p.y-Z.y)/(b*.9);
+      if(Z.schild>0&&Math.hypot(p.x-Z.x,p.y-Z.y)<b*1.5){p.weg=true;funken(p.x,p.y,6,["#9BE8FF","#fff"],150)}
+      else if(dx*dx+dy*dy<1){p.weg=true;Z.treffer++;Z.fehl=0;funken(p.x,p.y,9,BUNT);const q=Z.kraft;schaden(zuf(...BOSS.schaden)*(q?q.f:1)*(BOSS.muede[0]+(BOSS.muede[1]-BOSS.muede[0])*Z.t/BOSS.zeit)); /* je laenger, desto mueder */Z.wort={t:q&&q.f<.5?wahlAus(ABGEWEHRT):p.m[1],x:p.x,y:p.y-30,l:.8};if(!q&&Math.random()<.22)rede()}
+      else if(p.x<-50||p.x>W+50||p.y<-50){p.weg=true;if(Z.schild<=0&&++Z.fehl>=BOSS.schildNach){Z.fehl=0;Z.schild=BOSS.schildDauer;Z.spruch="Nicht stören!";Z.spruchBis=Z.t+2}}
+    }
+    Z.schuss=Z.schuss.filter(p=>!p.weg);
+    if(Z.spez){Z.spez.t+=dt;schaden(4.5*dt);if(Z.spez&&Z.spez.t>Z.spez.d)Z.spez=null}
+    if(Z.t>=BOSS.zeit&&!Z.ende){Z.ende=Z.t;Z.sieg=false;Z.feuer=false;Z.schuss=[];Z.paket=null;Z.spez=null;Z.kraft=null;Z.spruch="Geschafft!";Z.spruchBis=1e9;funken(Z.x,Z.y-b,40,BUNT,300)}
+  }
+  Z.hpAlt+=(Z.hp-Z.hpAlt)*Math.min(1,dt*2.2);Z.wackel=Math.max(0,Z.wackel-dt);Z.knall=Math.max(0,(Z.knall||0)-dt);
+  for(const p of Z.teil){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=420*dt;p.vx*=.99;p.d+=p.vd*dt;p.l-=dt}Z.teil=Z.teil.filter(p=>p.l>0);
+  if(Z.wort){Z.wort.y-=60*dt;Z.wort.l-=dt;if(Z.wort.l<=0)Z.wort=null}
+  bossMalen(b,W,H,k);
+  if(Z.ende&&Z.t-Z.ende>(Z.sieg?2.3:1.6))return bossEnde();
+  zr=requestAnimationFrame(bossTick);
+}
+function rede(){const s=Z.hp>66?0:Z.hp>33?1:2;Z.spruch=wahlAus(SPRUECHE[s]);Z.spruchBis=Z.t+1.7}
+function kachel(n,x,y,g,w=0,f="#EAF4F0"){gx.save();gx.translate(x,y);gx.rotate(w);gx.fillStyle=f;gx.strokeStyle="#10211d";gx.lineWidth=4;gx.beginPath();gx.roundRect(-g/2,-g/2,g,g,g*.24);gx.fill();gx.stroke();if(bild[n].complete)gx.drawImage(bild[n],-g*.36,-g*.36,g*.72,g*.72);gx.restore()}
+function schrift(t,x,y,g,f="#fff",rand="#10211d"){gx.font=`700 ${g}px "Comic Sans MS","Chalkboard SE","Comic Neue",Calibri,Carlito,sans-serif`;gx.textAlign="center";gx.textBaseline="middle";gx.lineJoin="round";gx.lineWidth=g*.28;gx.strokeStyle=rand;gx.strokeText(t,x,y);gx.fillStyle=f;gx.fillText(t,x,y)}
+function bossMalen(b,W,H,k){
+  gx.clearRect(0,0,W,H);
+  const v=gx.createRadialGradient(Z.x,Z.y,b*.5,Z.x,Z.y,Math.max(W,H)*.7);v.addColorStop(0,"#2E6659");v.addColorStop(1,"#0E2722");gx.fillStyle=v;gx.fillRect(0,0,W,H);
+  if(Z.spez&&Z.spez.k==="alarm"){gx.fillStyle=`rgba(255,90,70,${.16+.16*Math.sin(Z.spez.t*9)})`;gx.fillRect(0,0,W,H)}
+  // Konzentrationsleiste
+  const lw=Math.min(W-40,640),lx=(W-lw)/2,ly=40;gx.fillStyle="#0A1C18";gx.strokeStyle="#fff";gx.lineWidth=4;gx.beginPath();gx.roundRect(lx,ly,lw,26,8);gx.fill();
+  const bal=(p,f)=>{if(p<=0)return;gx.fillStyle=f;gx.beginPath();gx.roundRect(lx+4,ly+4,(lw-8)*p/100,18,5);gx.fill()};bal(Z.hpAlt,"#fff");bal(Z.hp,Z.hp>50?"#7BE0A4":Z.hp>25?"#F2C230":"#FF7A59");gx.beginPath();gx.roundRect(lx,ly,lw,26,8);gx.stroke();
+  gx.font='700 19px Calibri,Carlito,sans-serif';gx.fillStyle="#fff";gx.textBaseline="alphabetic";gx.textAlign="left";gx.fillText("Konzentration",lx,ly-10);gx.textAlign="right";gx.fillText(`${Math.max(0,Math.ceil(BOSS.zeit-(Z.ende||Z.t)))} s`,lx+lw,ly-10);
+  if(Z.kraft)kraftMalen(b,W,H);
+  if(!(Z.ende&&Z.sieg))hirn(b);
+  if(Z.paket){const p=Z.paket;gx.save();gx.globalAlpha=.35;gx.fillStyle="#F2C230";gx.beginPath();gx.arc(p.x,p.y,44+5*Math.sin(p.t*6),0,7);gx.fill();gx.restore();kachel("paket",p.x,p.y+Math.sin(p.t*4)*8,56,Math.sin(p.t*3)*.2,"#F2C230")}
+  for(const p of Z.schuss)kachel(p.m[0],p.x,p.y,44,p.d);
+  if(Z.spez){const s=Z.spez,q=s.t/s.d;
+    if(s.k==="wespe")for(let i=0;i<3;i++){const w=s.t*5+i*2.1;kachel("wespe",Z.x+Math.cos(w)*b*1.5,Z.y+Math.sin(w*1.3)*b*1.1,46,Math.sin(w)*.5,"#F2C230")}
+    else if(s.k==="alarm")for(const x of[-1,1])kachel("alarm",Z.x+x*b*1.8,Z.y,64,Math.sin(s.t*22)*.22,"#FF7A59");
+    else for(const p of s.p)kachel(s.k,Z.x+p.x*b*2.2,Z.y+(p.y+q*2.6*p.v)*b*1.6,40,p.w+s.t*p.w*3,s.k==="pizza"?"#F2C230":"#fff");
+    schrift(s.n,W/2,H*.72,Math.min(46,W*.075),"#F2C230")}
+  for(const p of Z.teil){gx.save();gx.globalAlpha=Math.min(1,p.l*2);gx.translate(p.x,p.y);gx.rotate(p.d);gx.fillStyle=p.c;gx.fillRect(-p.r/2,-p.r/4,p.r,p.r/1.8);gx.restore()}
+  if(Z.wort)schrift(Z.wort.t,Z.wort.x,Z.wort.y,24);
+  if(Z.ende&&Z.sieg)schrift("Puff!",W/2,H*.4,Math.min(90,W*.16),"#F2C230");
+  boese(k);
+}
+function kraftMalen(b,W,H){
+  const q=Z.kraft,auf=Math.min(1,q.t*4,(q.d-q.t)*4);
+  if(q.nerd){ // Bildschirm mit einem unwiderstehlichen Thema
+    const w=b*2.1,h=b*1.35;gx.save();gx.translate(Z.x+q.s*b*2.45,Z.y+b*.05);
+    const g=gx.createRadialGradient(0,0,b*.3,0,0,b*2.6);g.addColorStop(0,q.k==="rgb"?`hsla(${q.t*160},90%,60%,.5)`:"rgba(155,232,255,.4)");g.addColorStop(1,"rgba(155,232,255,0)");gx.fillStyle=g;gx.beginPath();gx.arc(0,0,b*2.6,0,7);gx.fill();
+    gx.scale(auf,auf);gx.strokeStyle="#10211d";gx.lineWidth=5;gx.lineJoin="round";
+    gx.fillStyle="#B7CFC6";gx.beginPath();gx.moveTo(-b*.16,h/2);gx.lineTo(b*.16,h/2);gx.lineTo(b*.4,h*.74);gx.lineTo(-b*.4,h*.74);gx.closePath();gx.fill();gx.stroke();
+    gx.fillStyle="#EAF4F0";gx.beginPath();gx.roundRect(-w/2,-h/2,w,h,10);gx.fill();gx.stroke();
+    const iw=w-16,ih=h-16;gx.translate(-iw/2,-ih/2);gx.beginPath();gx.roundRect(0,0,iw,ih,5);gx.clip();gx.fillStyle="#0A1C18";gx.fillRect(0,0,iw,ih);gx.textBaseline="middle";gx.textAlign="left";
+    if(q.k==="python"){let n=q.t*26|0;gx.font=`700 ${Math.min(ih/6.4,(iw-14)/10)}px Consolas,"Courier New",monospace`;[["while lernen:","#F2C230"],["  for x in kopf:","#4C9BF5"],['    print("Wow")',"#7BE0A4"],["  if handy():","#F4A6B8"],["    pass","#FF7A59"]].forEach(([t,f],i)=>{gx.fillStyle=f;gx.fillText(t.slice(0,Math.max(0,n)),8,ih*(.13+.185*i));n-=t.length})}
+    else if(q.k==="rgb"){gx.fillStyle="#000";gx.fillRect(0,0,iw,ih);gx.globalCompositeOperation="screen";["#f00","#0f0","#00f"].forEach((f,i)=>{gx.fillStyle=f;gx.beginPath();gx.arc(iw/2+Math.cos(q.t*2+i*2.09)*ih*.19,ih/2+Math.sin(q.t*2+i*2.09)*ih*.19,ih*.31,0,7);gx.fill()});gx.globalCompositeOperation="source-over"}
+    else if(q.k==="binaer"){const z=ih/6;gx.font=`700 ${z}px Consolas,"Courier New",monospace`;for(let i=0;i*z*.8<iw;i++)for(let j=0;j<7;j++){const a=(j+q.t*(2+i%3))%7;gx.fillStyle=j===6?"#fff":"#7BE0A4";gx.globalAlpha=.35+j*.1;gx.fillText((i*7+j*3+(q.t*3|0)*(i%2))%3?"1":"0",i*z*.8+4,(a-.2)*z)}gx.globalAlpha=1}
+    else{gx.fillStyle="#fff";gx.fillRect(0,0,iw,ih);gx.strokeStyle="#B7CFC6";gx.lineWidth=2;gx.beginPath();for(let i=1;i<4;i++){gx.moveTo(iw*i/4,ih*.24);gx.lineTo(iw*i/4,ih)}for(let i=0;i<5;i++){gx.moveTo(0,ih*(.24+.19*i));gx.lineTo(iw,ih*(.24+.19*i))}gx.stroke();gx.font=`700 ${ih/7}px Calibri,Carlito,sans-serif`;gx.fillStyle="#1F7A4D";gx.fillText("=WENN(A1>B1;\"Wow\")".slice(0,q.t*16|0),8,ih*.12);for(let i=0;i<16;i++)if(i<q.t*7)gx.fillText(i%4===3?"Wow":(i*37+12)%90,iw*(i%4)/4+8,ih*(.335+.19*(i/4|0)))}
+    gx.restore();
+  }else if(q.k==="luft"){ // Durchzug: blaest auch die Geschosse weg
+    gx.save();gx.globalAlpha=auf*.8;gx.strokeStyle="#CFF3FF";gx.lineWidth=5;gx.lineCap="round";
+    for(let i=0;i<11;i++){const l=W+400,x0=((i*263+q.t*(700+i%4*130))%l)-200,x=q.s>0?x0:W-x0,y=H*(.14+(i*.37%1)*.62),a=q.s*130;gx.beginPath();gx.moveTo(x-a,y);gx.bezierCurveTo(x-a*.5,y-16,x-a*.3,y+16,x,y);if(i%3===0)gx.arc(x,y-13,13,Math.PI/2,q.s>0?-2.4:5.5,q.s>0);gx.stroke()}
+    gx.restore();kachel("fenster",Z.x-q.s*b*2.1,Z.y-b*.1,b*.95*auf,Math.sin(q.t*9)*.1,"#CFF3FF");
+  }else if(q.k==="atmen"){const r=b*(1.5+.35*Math.sin(q.t*2.4-1.57));gx.save();gx.globalAlpha=auf*.55;for(let i=0;i<3;i++){gx.strokeStyle="#7BE0A4";gx.lineWidth=7-i*2;gx.beginPath();gx.arc(Z.x,Z.y,r+i*18,0,7);gx.stroke()}gx.restore()}
+  else{ // Hampelmann: Arme und Beine
+    const a=Math.abs(Math.sin(q.t*7)),u=b/100;gx.save();gx.translate(Z.x,Z.y);gx.scale(u,u);gx.lineCap=gx.lineJoin="round";
+    for(const [f,d] of[["#10211d",20],["#F4A6B8",10]]){gx.strokeStyle=f;gx.lineWidth=d;gx.beginPath();for(const s of[-1,1]){gx.moveTo(s*92,14);gx.lineTo(s*134,20-a*34);gx.lineTo(s*150,62-a*140);gx.moveTo(s*30,74);gx.lineTo(s*(34+a*26),112);gx.lineTo(s*(36+a*52),150)}gx.stroke()}
+    gx.restore()}
+  schrift(q.k==="atmen"?(Math.cos(q.t*2.4-1.57)>0?"Einatmen …":"Ausatmen …"):q.n,W/2,H*.72,Math.min(42,W*.07),"#9BE8FF");
+}
+function hirn(b){
+  const not=1-Z.hp/100,wa=Z.wackel>0?Math.sin(Z.t*70)*7*Z.wackel/.35:0;
+  gx.save();gx.translate(Z.x+wa,Z.y);gx.rotate(Math.sin(Z.t*2.2)*(.04+not*.14));const u=b/100;const q=Z.kraft,at=q&&q.k==="atmen"?1+.13*Math.sin(q.t*2.4-1.57):1;gx.scale(u*at*(1+.02*Math.sin(Z.t*4)),u*at*(1-.02*Math.sin(Z.t*4)));
+  // Farbe: gesund rosa, muede graulich
+  const m=(a,c)=>Math.round(a+(c-a)*not);gx.fillStyle=`rgb(${m(246,176)},${m(158,168)},${m(182,178)})`;gx.strokeStyle="#10211d";gx.lineWidth=7;gx.lineJoin=gx.lineCap="round";
+  gx.beginPath();gx.moveTo(-58,66);gx.bezierCurveTo(-104,70,-124,24,-98,-4);gx.bezierCurveTo(-112,-46,-70,-78,-42,-64);gx.bezierCurveTo(-30,-94,12,-94,20,-70);gx.bezierCurveTo(56,-92,104,-58,92,-18);gx.bezierCurveTo(126,8,110,62,66,62);gx.bezierCurveTo(44,86,-34,88,-58,66);gx.closePath();gx.fill();gx.stroke();
+  gx.lineWidth=5;gx.globalAlpha=.55;gx.beginPath();for(const l of[[-4,-82,6,-64,-8,-50,0,-36],[-72,-44,-52,-46,-46,-30,-60,-22],[52,-60,44,-44,58,-34,74,-40],[-96,20,-80,12,-72,24,-82,38],[98,18,82,10,74,24,84,36]]){gx.moveTo(l[0],l[1]);gx.bezierCurveTo(...l.slice(2))}gx.stroke();gx.globalAlpha=1;
+  // Gesicht
+  const dreh=Z.hp<=33&&!q,gut=Z.hp>66||q,ax=34;
+  if(q&&q.k==="sport"){gx.fillStyle="#FF7A59";gx.lineWidth=5;gx.beginPath();gx.moveTo(-96,-34);gx.quadraticCurveTo(0,-62,90,-40);gx.lineTo(94,-22);gx.quadraticCurveTo(0,-44,-101,-14);gx.closePath();gx.fill();gx.stroke()} // Stirnband
+  for(const s of[-1,1]){
+    if(q&&q.nerd){const g=30+1.5*Math.sin(q.t*9);gx.fillStyle="#fff";gx.lineWidth=5;gx.beginPath();gx.arc(s*ax,-4,g,0,7);gx.fill();gx.stroke(); // total gebannt: Riesenaugen, Bildschirm spiegelt sich
+      const px=s*ax+q.s*9,fa=q.k==="rgb"?`hsl(${q.t*160},90%,60%)`:"#9BE8FF";gx.fillStyle="#10211d";gx.beginPath();gx.arc(px,-3,19,0,7);gx.fill();gx.fillStyle=fa;gx.beginPath();gx.roundRect(px-9,-13,18,12,3);gx.fill();gx.fillStyle="#fff";gx.beginPath();gx.arc(px+7,6,4,0,7);gx.fill();continue}
+    if(q&&q.k==="atmen"){gx.lineWidth=6;gx.beginPath();gx.arc(s*ax,-10,17,.35,2.8);gx.stroke();continue} // Augen zu
+    gx.fillStyle="#fff";gx.lineWidth=5;gx.beginPath();gx.arc(s*ax,-4,23,0,7);gx.fill();gx.stroke();
+    if(dreh){gx.lineWidth=4;gx.beginPath();for(let i=0;i<26;i++){const w=i*.55+Z.t*5*s,r=i*.68;gx.lineTo(s*ax+Math.cos(w)*r,-4+Math.sin(w)*r)}gx.stroke()}
+    else{const w=gut?Math.PI/2:Math.sin(Z.t*4)*3;gx.fillStyle="#10211d";gx.beginPath();gx.arc(s*ax+Math.cos(w)*8,-4+Math.sin(w)*8,9,0,7);gx.fill()}}
+  gx.lineWidth=5;gx.beginPath();if(!(q&&(q.nerd||q.k==="atmen"))){gx.moveTo(-11,-6);gx.quadraticCurveTo(0,-13,11,-6);gx.stroke()} // Brille
+  gx.lineWidth=6;gx.beginPath();if(q&&q.nerd){gx.fillStyle="#7A2E45";gx.ellipse(q.s*4,44,11,14+2*Math.sin(q.t*9),0,0,7);gx.fill()}else if(gut){gx.arc(0,30,15,.25,2.9)}else if(Z.hp>33){gx.moveTo(-16,42);gx.lineTo(16,42)}else{gx.moveTo(-22,44);gx.bezierCurveTo(-10,30,-6,56,4,42);gx.bezierCurveTo(10,34,14,52,22,42)}gx.stroke();
+  // Buch
+  if(Z.hp>33&&!(q&&q.k==="sport")){gx.fillStyle="#F2C230";gx.lineWidth=5;gx.beginPath();gx.moveTo(0,104);gx.lineTo(-46,94);gx.lineTo(-46,64);gx.lineTo(0,74);gx.lineTo(46,64);gx.lineTo(46,94);gx.closePath();gx.fill();gx.stroke();gx.beginPath();gx.moveTo(0,74);gx.lineTo(0,104);gx.stroke()}
+  gx.restore();
+  if(Z.schild>0){gx.save();gx.strokeStyle="#9BE8FF";gx.fillStyle="rgba(155,232,255,.18)";gx.lineWidth=6;gx.globalAlpha=Z.schild<.8?.4+.6*Math.abs(Math.sin(Z.t*8)):1;gx.beginPath();gx.arc(Z.x,Z.y,b*1.5+3*Math.sin(Z.t*9),0,7);gx.fill();gx.stroke();gx.restore();schrift("Fokus-Schild",Z.x,Z.y+b*1.5+22,20,"#9BE8FF")}
+  if(Z.t<Z.spruchBis){const li=q&&q.nerd&&q.s>0?-1:1,sx=Math.max(120,Math.min(innerWidth-120,Z.x+li*b*1.35)),sy=Math.max(100,Z.y-b*1.05);gx.font='700 20px "Comic Sans MS","Chalkboard SE","Comic Neue",Calibri,Carlito,sans-serif';const bw=gx.measureText(Z.spruch).width+30;gx.fillStyle="#fff";gx.strokeStyle="#10211d";gx.lineWidth=4;gx.beginPath();gx.roundRect(sx-bw/2,sy-20,bw,40,16);gx.fill();gx.stroke();const tx=o=>sx-li*(bw/2-o);gx.beginPath();gx.moveTo(tx(16),sy+19);gx.lineTo(tx(-4),sy+40);gx.lineTo(tx(36),sy+19);gx.fill();gx.stroke();gx.fillRect(Math.min(tx(18),tx(34)),sy+14,16,6);gx.fillStyle="#10211d";gx.textAlign="center";gx.textBaseline="middle";gx.fillText(Z.spruch,sx,sy+1)}
+}
+function boese(k){ // Ablenkungsboesewicht mit Ablenkungspistole
+  const w=Math.atan2(Math.min(Z.ziel.y,k.y-30)-k.y,Z.ziel.x-k.x);
+  gx.save();gx.translate(k.x,k.y);gx.strokeStyle="#10211d";gx.lineWidth=5;gx.lineJoin="round";
+  gx.fillStyle="#FF7A59";gx.beginPath();gx.moveTo(-34,-6);gx.quadraticCurveTo(-100,30,-88,70);gx.lineTo(88,70);gx.quadraticCurveTo(100,30,34,-6);gx.closePath();gx.fill();gx.stroke(); // Umhang
+  gx.save();gx.rotate(w);gx.translate(-(Z.knall||0)*90,0);gx.fillStyle="#F2C230";gx.beginPath();gx.roundRect(8,-12,44,24,6);gx.fill();gx.stroke();gx.fillStyle="#EAF4F0";gx.beginPath();gx.moveTo(50,-12);gx.lineTo(78,-26);gx.lineTo(78,26);gx.lineTo(50,12);gx.closePath();gx.fill();gx.stroke();gx.restore(); // Megafon-Pistole
+  gx.fillStyle="#B7CFC6";gx.beginPath();gx.arc(0,14,36,0,7);gx.fill();gx.stroke();
+  gx.fillStyle="#10211d";gx.beginPath();gx.roundRect(-38,-4,76,22,10);gx.fill(); // Maske
+  for(const s of[-1,1]){gx.fillStyle="#fff";gx.beginPath();gx.ellipse(s*14,7,9,6,s*.35,0,7);gx.fill();gx.fillStyle="#10211d";gx.beginPath();gx.arc(s*14+Math.cos(w)*3,7+Math.sin(w)*2,3.2,0,7);gx.fill()}
+  gx.lineWidth=4;gx.beginPath();gx.moveTo(-13,29);gx.quadraticCurveTo(4,41,17,25);gx.stroke();gx.restore();
+  if(!Z.ende){kachel(Z.next[0],k.x+128,k.y+8,42);gx.font='700 16px Calibri,Carlito,sans-serif';gx.fillStyle="#B7CFC6";gx.textAlign="left";gx.textBaseline="middle";gx.fillText("als Nächstes",k.x+156,k.y+8)}
+}
+function bossEnde(){
+  const q=Z.gesamt?Math.round(Z.treffer/Z.gesamt*100):0,zeit=Math.round(Z.ende),rest=Math.round(Z.hp);
+  $("gText").style.display="flex";
+  $("gText").innerHTML=(Z.sieg?`<h1>Total abgelenkt!</h1><p>Nach <b>${zeit} Sekunden</b> war das Gehirn nur noch Konfetti. Trefferquote: <b>${q} %</b></p>`:`<h1>Das Gehirn hat durchgehalten!</h1><p>Es hat noch <b>${rest} %</b> Konzentration. Trefferquote: <b>${q} %</b></p>`)+(Z.half.length?`<p>Das hat dem Gehirn geholfen: <b>${Z.half.join(", ")}</b></p>`:"")+`<p class="gross">Und wer schiesst im Alltag auf Ihr Gehirn?</p><div class="knoepfe"><button class="los" id="gNoch">Nochmals</button><button class="zweit" id="gZu">Zur Auswertung</button></div>`;
+  $("gNoch").onclick=bossStart;$("gZu").onclick=()=>{Z=null;runden.length?ende():wahl()};
+}
+
+/* ---------- Auswertung ---------- */
+function ende(){
+  const von=m=>runden.filter(r=>r.modus===m),mi=a=>Math.round(a.reduce((s,r)=>s+r.p,0)/a.length),f=von("f"),c=von("c");
+  $("duell").innerHTML=(f.length?`<div class="f"><strong>${mi(f)}</strong><em>Punkte im Fokus</em></div>`:"")+(c.length?`<div class="c"><strong>${mi(c)}</strong><em>Punkte im Chaos</em></div>`:"");
+  let t;
+  if(!f.length||!c.length)t=`Für den Vergleich fehlt noch eine Runde im ${f.length?"Chaos":"Fokus"}-Modus.`;
+  else{const a=mi(f),b=mi(c),p=a?Math.round((a-b)/a*100):0;t=p>0?`Im Chaos gingen ${p} % vom Unterricht verloren. Welche Ablenkung kostet am meisten?`:p<0?"Im Chaos gab es mehr Punkte als im Fokus. Woran könnte das liegen?":"Beide Modi liegen gleichauf. Woran könnte das liegen?"}
+  $("fazit").textContent=t;
+  const max=Math.max(1,...runden.map(r=>r.p));
+  $("tab").innerHTML=runden.map((r,i)=>`<tr><td>${i+1}</td><td>${r.modus==="c"?"Chaos "+r.stufe:"Fokus"}</td><td class="bk"><i style="width:${r.p/max*80}%;background:var(--${r.modus==="c"?"chaos":"leise"})"></i><b>${r.p}</b></td><td>${r.total?`${r.richtig} von ${r.total} erledigt`:"keine"}</td></tr>`).join("");
+  // Gesamtpunkte: Labyrinth plus erledigte Ablenkungen, damit Ignorieren nicht belohnt wird
+  const summe=runden.reduce((s,r)=>s+r.p+r.richtig,0),fertig=runden.length>=RUNDEN,offen=fertig&&summe>=GEHEIM_AB;
+  $("schloss").innerHTML=!fertig?"":offen?`<b>${summe} Punkte zusammen.</b> Geheimer Modus freigeschaltet! <button class="los glanz" id="auf">Super-Cool-Modus öffnen</button>`:`${summe} Punkte zusammen. ${GRENZE_ZEIGEN?`Ab ${GEHEIM_AB} Punkten öffnet sich der geheime Modus.`:"Der geheime Modus bleibt diesmal verschlossen …"}`;
+  if(offen)$("auf").onclick=geheim;
+  $("weiter").style.display=runden.length<RUNDEN?"":"none";
+  zeige("ende");
+}
+$("weiter").onclick=()=>wahl();
+$("neu").onclick=()=>{if($("neu").dataset.s){delete $("neu").dataset.s;$("neu").textContent="Neu beginnen";runden=[];merken();wahl()}else{$("neu").dataset.s=1;$("neu").textContent="Wirklich alles löschen?";setTimeout(()=>{delete $("neu").dataset.s;$("neu").textContent="Neu beginnen"},3000)}};
+if(location.hash==="#geheim")geheim();else wahl();      // Abkuerzung fuer die Lehrperson: Adresse mit #geheim am Schluss
+</script>
+</body>
+</html>
