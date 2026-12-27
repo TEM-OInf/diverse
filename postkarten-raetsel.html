@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kommission für kollektive Lösungsfindung</title>
+<style>
+:root{color-scheme:light;--ink:#252820;--muted:#65685f;--paper:#fffef9;--bg:#eeeee8;--line:#bdc1b6;--accent:#354338;--error:#942f25}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+main{width:100%;max-width:570px;background:var(--paper);padding:clamp(20px,6vw,42px);border:1px solid var(--line);box-shadow:0 4px 16px #21251e13}
+header{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.095em;line-height:1.55;border-bottom:2px solid var(--ink);padding-bottom:13px;margin-bottom:25px}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(27px,6vw,38px);font-weight:normal;line-height:1.15;margin:0 0 17px}p{margin:0 0 18px}
+button,input{font:inherit}button{min-height:48px;border:1px solid var(--accent);background:var(--accent);color:white;font-weight:600;width:100%;cursor:pointer;padding:12px 16px;margin-top:18px;border-radius:4px}button:disabled{opacity:.45;cursor:default}button:not(:disabled):hover{filter:brightness(1.12)}button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #969f82;outline-offset:3px}
+fieldset{padding:0;border:0;margin:0;min-width:0}legend{font-weight:600;font-size:19px;padding:0;margin-bottom:14px}
+.choice{display:flex;padding:13px;border:1px solid var(--line);border-radius:4px;align-items:center;gap:12px;min-height:52px;cursor:pointer;background:white;margin-bottom:8px}
+.choice:has(input:checked){border-color:var(--accent);background:#e9eee7}.choice input{flex:none;margin:0;width:21px;height:21px;accent-color:var(--accent)}.choice span{min-width:0}
+.progress{display:flex;gap:5px;margin-bottom:20px}.progress span{height:4px;flex:1;background:#d8dbd3}.progress span.active{background:var(--accent)}
+.notice{background:#faeee8;border-left:3px solid var(--error);color:var(--error);padding:12px;font-size:15px;margin-bottom:18px}
+.pin-label{display:block;font-weight:600;margin-bottom:7px}.pin{width:100%;border:1px solid #969c91;border-radius:4px;background:white;color:var(--ink);padding:14px;font-size:30px;text-align:center;letter-spacing:.4em}
+footer{border-top:1px solid #ddd;margin-top:25px;padding-top:12px;color:var(--muted);font-size:12px}
+body.success{background:white}body.success main{background:white;box-shadow:none;border:0;text-align:center;padding:0}body.success p{font-family:inherit;font-size:20px;margin:0}
+@media(max-width:480px){body{padding:12px}main{padding:22px 18px}header{margin-bottom:21px}}
+@media(max-height:600px){body{align-items:flex-start}}
+</style>
+</head>
+<body>
+<main id="app">
+<header>Kommission für kollektive Lösungsfindung</header>
+<h1>Willkommen, Deborah.</h1>
+<p>Bevor du das Gruppenergebnis einreichen darfst, muss deine grundsätzliche Eignung als Gruppenleiterin überprüft werden.</p>
+<button type="button" id="begin">Eignungsprüfung beginnen</button>
+<noscript><p>Bitte öffne diese Datei in einem Browser mit aktiviertem JavaScript.</p></noscript>
+</main>
+<script>
+'use strict';
+const questions=[
+ {q:'Bist du dir absolut sicher, dass die Gruppe kompetent genug ist?',a:['Ja, ohne jeden Zweifel.','Mit gewissen Vorbehalten.','Das wird sich zeigen.'],ok:0},
+ {q:'Wer trägt die Verantwortung für sämtliche Unklarheiten?',a:['Deborah','Die Kommission','Jedes Gruppenmitglied selbst.'],ok:0},
+ {q:'Ist die vorliegende Prüfung wirklich notwendig?',a:['Selbstverständlich.','Nein.','Das ist eine Fangfrage.'],ok:0},
+ {q:'Wie beurteilst du die Qualität dieses Verfahrens?',a:['Ausserordentlich hoch.','Unnötig kompliziert.','Verbesserungswürdig.'],ok:0},
+ {q:'Hat die Gruppenleitung genug Verantwortung übernommen?',a:['Verantwortung kann nie genug sein.','Ja, eigentlich schon.','Die Frage ist unverschämt.'],ok:0}
+];
+const examErrors=[
+ 'Charakterprüfung nicht bestanden.',
+ 'Die Kommission ist von deiner Antwort tief enttäuscht.',
+ 'Erste Zweifel an Deborahs Führungskompetenz werden aktenkundig.'
+];
+const pinErrors=[
+ 'Vier Erwachsene. Vier Ziffern. Und dennoch.',
+ 'Die Kommission empfiehlt eine grundlegende Überprüfung der internen Arbeitsorganisation.',
+ 'Vielleicht sollte Deborah noch etwas stärker delegieren.'
+];
+const app=document.getElementById('app');
+let batch=[],step=0,lastExamError='',lastPinError='';
+function shuffle(items){const copy=items.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const v=copy[i];copy[i]=copy[j];copy[j]=v}return copy}
+function chooseMessage(list,previous){return shuffle(list.filter(function(x){return x!==previous}))[0]}
+function add(tag,txt,parent){const e=document.createElement(tag);if(txt!==null)e.textContent=txt;(parent||app).appendChild(e);return e}
+function base(title){app.textContent='';add('header','Kommission für kollektive Lösungsfindung');const h=add('h1',title);h.tabIndex=-1;return h}
+function notice(text,parent){const p=add('p',text,parent);p.className='notice';p.setAttribute('role','alert');return p}
+function start(message){batch=shuffle(questions).slice(0,3);step=0;renderQuestion(message||'')}
+function scrollTop(){window.scrollTo(0,0)}
+function renderQuestion(message){
+ const heading=base('Eignungsprüfung '+(step+1)+' / 3');
+ const progress=add('div',null);progress.className='progress';progress.setAttribute('aria-hidden','true');
+ for(let i=0;i<3;i++){const bar=add('span',null,progress);if(i<=step)bar.className='active'}
+ if(message)notice(message+' Das Verfahren beginnt von vorne.');
+ const q=batch[step],form=add('form',null),field=add('fieldset',null,form);
+ add('legend',q.q,field);
+ const choices=shuffle(q.a.map(function(text,i){return {text:text,index:i}}));
+ choices.forEach(function(option){
+   const label=add('label',null,field);label.className='choice';
+   const input=add('input',null,label);input.type='radio';input.name='answer';input.value=String(option.index);input.required=true;
+   add('span',option.text,label);
+ });
+ const next=add('button','Antwort einreichen',form);next.type='submit';next.disabled=true;
+ form.addEventListener('change',function(){next.disabled=false});
+ form.addEventListener('submit',function(e){
+   e.preventDefault();
+   const selected=form.querySelector('input[name="answer"]:checked');
+   if(!selected)return;
+   if(Number(selected.value)!==q.ok){lastExamError=chooseMessage(examErrors,lastExamError);start(lastExamError);return}
+   step++;
+   if(step===batch.length)renderPin();else renderQuestion('');
+ });
+ add('footer','Verantwortliche Gruppenleitung: Deborah.');
+ scrollTop();heading.focus({preventScroll:true});
+}
+function validPin(pin){
+ if(!/^[0-9]{4}$/.test(pin))return false;
+ for(let n=130;n<=140;n++)if(pin==='3'+String(n)||pin===String(n)+'3')return true;
+ return false;
+}
+function renderPin(){
+ const heading=base('Einreichung des Gruppenergebnisses');
+ add('p','Die vorläufige Eignung wurde festgestellt. Reiche nun den vierstelligen PIN ein.');
+ const form=add('form',null);form.noValidate=true;
+ const label=add('label','Vierstelliger PIN',form);label.className='pin-label';label.htmlFor='pin';
+ const input=add('input',null,form);input.id='pin';input.className='pin';input.type='text';input.inputMode='numeric';input.autocomplete='off';input.maxLength=4;input.placeholder='0000';input.pattern='[0-9]{4}';input.required=true;
+ input.addEventListener('input',function(){input.value=input.value.replace(/[^0-9]/g,'').slice(0,4)});
+ const button=add('button','Verbindlich einreichen',form);button.type='submit';
+ const feedback=add('div',null,form);feedback.setAttribute('aria-live','polite');
+ form.addEventListener('submit',function(e){
+   e.preventDefault();
+   if(validPin(input.value)){document.body.className='success';app.textContent='';add('p','Der Weg ist das Ziel.');scrollTop();return}
+   feedback.textContent='';lastPinError=chooseMessage(pinErrors,lastPinError);
+   notice(input.value.length===4?lastPinError:'Vier Ziffern werden benötigt. '+lastPinError,feedback);
+   input.setAttribute('aria-invalid','true');input.focus();input.select();
+ });
+ input.addEventListener('input',function(){input.removeAttribute('aria-invalid')});
+ add('footer','Bei Fragen und Unklarheiten: Deborah.');
+ scrollTop();heading.focus({preventScroll:true});
+}
+document.getElementById('begin').addEventListener('click',function(){start('')});
+</script>
+</body>
+</html>
